@@ -1,0 +1,520 @@
+import { routeLines, webUrl } from './catalog.mjs';
+import { catalogEditor } from './editor.mjs';
+import { supabaseConfig } from './config.mjs';
+import { supabaseApi } from './supabase.mjs';
+import { mapView, visibleTiles } from './map.mjs';
+
+const $ = (selector) => document.querySelector(selector);
+const dashboard = $('#dashboard');
+const landing = $('#landing');
+const map = $('#map');
+const mapViewport = $('.map-viewport');
+const markers = $('#map-overlays');
+const basemap = $('#map-basemap');
+const mapReference = $('#map-reference');
+const apiBase = new URL('./api/', location.href);
+const hostedApi = supabaseConfig?.enabled ? supabaseApi(supabaseConfig) : null;
+let items = [];
+let selected;
+let editing = false;
+let filter = 'all';
+let focused = false;
+let zoomOffset = 0;
+let zoomCenter;
+let mapFrame;
+
+function resetZoom() {
+  zoomOffset = 0;
+  zoomCenter = undefined;
+}
+
+async function api(path, data) {
+  if (hostedApi) return hostedApi(path, data);
+  const response = await fetch(new URL(path, apiBase), {
+    credentials: 'same-origin',
+    ...(data && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw Object.assign(new Error(result.error), { status: response.status });
+  return result;
+}
+
+function el(tag, value, className) {
+  const node = document.createElement(tag);
+  if (value) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+
+function link(label, href) {
+  const node = el('a', label);
+  node.href = href;
+  node.target = '_blank';
+  node.rel = 'noopener';
+  return node;
+}
+
+function showLanding(message = '') {
+  editing = false;
+  selected = undefined;
+  items = [];
+  $('#items').replaceChildren();
+  $('#detail').replaceChildren();
+  markers.replaceChildren();
+  basemap.replaceChildren();
+  landing.hidden = false;
+  dashboard.hidden = true;
+  $('#login-status').textContent = message;
+  $('#password').focus();
+}
+
+async function load() {
+  const result = await api('items');
+  ({ items } = result);
+  selected = items[0];
+  focused = false;
+  resetZoom();
+  filter = 'all';
+  $('#search').value = '';
+  dashboard.hidden = false;
+  landing.hidden = true;
+  updateMode();
+  render();
+}
+
+$('#login').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = event.submitter;
+  button.disabled = true;
+  $('#login-status').textContent = '';
+  try {
+    await api('session', { password: $('#password').value });
+    $('#password').value = '';
+    await load();
+    openModeDialog();
+  } catch (error) {
+    $('#login-status').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$('#logout').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await api('logout', {});
+    showLanding();
+  } catch (error) {
+    $('#role').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+const modeDialog = $('#mode-dialog');
+const modeSlider = $('#mode-slider');
+const modeContinue = $('#mode-continue');
+
+function updateMode() {
+  $('#role').textContent = editing ? 'Editing enabled' : 'Viewing';
+  $('#add-item').hidden = !editing;
+}
+
+function applyMode() {
+  const value = Number(modeSlider.value);
+  editing = value === 1;
+  const choice = value === 0 ? 'No mode selected' : editing ? 'mike' : 'not mike';
+  modeSlider.setAttribute('aria-valuetext', choice);
+  $('#mode-status').textContent = value === 0 ? 'Slide left or right to choose.'
+    : editing ? 'Editing is enabled.' : 'Editing is disabled.';
+  modeContinue.disabled = value === 0;
+  updateMode();
+  focused = false;
+  resetZoom();
+  render();
+}
+
+function openModeDialog() {
+  modeSlider.value = '0';
+  applyMode();
+  modeDialog.showModal();
+  modeSlider.focus();
+}
+
+modeSlider.addEventListener('input', applyMode);
+modeDialog.addEventListener('cancel', (event) => {
+  if (modeContinue.disabled) event.preventDefault();
+});
+$('#change-mode').addEventListener('click', openModeDialog);
+
+function visibleItems() {
+  const query = $('#search').value.trim().toLowerCase();
+  return items.filter((item) => (editing || item.status === 'published') && (filter === 'all' || item.type === filter) &&
+    [item.name, item.category, item.terrain, item.start_description].some((value) => value?.toLowerCase().includes(query)));
+}
+
+const editor = catalogEditor({
+  save: async (item) => (await api('catalog', { action: 'save', item })).item,
+  remove: (id) => api('catalog', { action: 'delete', id }),
+  onSaved(item) {
+    const index = items.findIndex(({ id }) => id === item.id);
+    if (index < 0) items.push(item);
+    else items[index] = item;
+    $('#search').value = '';
+    if (filter !== 'all') filter = item.type;
+    selected = item;
+    focused = false;
+    resetZoom();
+    render();
+    $('#edit-item').focus();
+  },
+  onDeleted(id) {
+    items = items.filter((item) => item.id !== id);
+    selected = undefined;
+    focused = false;
+    resetZoom();
+    render();
+    $('#add-item').focus();
+  },
+});
+$('#add-item').addEventListener('click', () => editor.open());
+
+function select(item, zoom = false) {
+  if (item === selected && focused === zoom) return;
+  selected = item;
+  focused = zoom;
+  resetZoom();
+  render();
+}
+
+function renderList(visible) {
+  const rows = visible.map((item) => {
+    const row = el('li');
+    const button = el('button', item.name);
+    button.type = 'button';
+    button.dataset.item = item.id;
+    if (item === selected) button.setAttribute('aria-current', 'true');
+    const label = item.type === 'visit' ? 'Visit' : 'Run';
+    const status = item.status === 'published' ? '' : ` · ${item.status === 'draft' ? 'Draft' : 'Archived'}`;
+    button.append(el('small', label + status));
+    const badges = el('span', '', 'item-progress');
+    for (const [complete, kind, symbol, text] of [
+      [item.progress.completed, 'completed', '✓', 'Completed'],
+      [item.progress.bonus, 'bonus', '★', 'Bonus completed'],
+    ]) {
+      if (!complete) continue;
+      const badge = el('span', '', `progress-badge ${kind}`);
+      const icon = el('span', symbol);
+      icon.setAttribute('aria-hidden', 'true');
+      badge.append(icon, text);
+      badges.append(badge);
+    }
+    if (badges.childElementCount) button.append(badges);
+    button.addEventListener('click', () => {
+      select(item);
+      document.querySelector(`[data-item="${item.id}"]`)?.focus({ preventScroll: true });
+    });
+    row.append(button);
+    return row;
+  });
+  $('#items').replaceChildren(...(rows.length ? rows : [el('li', 'No matching items.', 'muted')]));
+}
+
+const svgNS = 'http://www.w3.org/2000/svg';
+function svg(tag, attributes, label) {
+  const node = document.createElementNS(svgNS, tag);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (label) node.textContent = label;
+  return node;
+}
+
+const tileBase = 'https://tile.openstreetmap.org/';
+const cities = [
+  ['San Francisco', -122.44, 37.752], ['Oakland', -122.27, 37.81], ['Half Moon Bay', -122.43, 37.46],
+  ['Mountain View', -122.09, 37.37], ['San José', -121.89, 37.34], ['Santa Cruz', -122.02, 36.94],
+];
+const point = (item) => item.type === 'visit' ? item.point : item.start;
+
+function updateBasemapStatus() {
+  const states = Array.from(basemap.children, (tile) => tile.dataset.state);
+  const loaded = states.filter((state) => state === 'loaded').length;
+  const failed = states.filter((state) => state === 'failed').length;
+  const status = $('#basemap-status');
+  const message = !states.length || failed === states.length ? 'Basemap unavailable. Run and visit overlays are still visible.'
+    : failed && failed + loaded === states.length ? 'Some basemap tiles are unavailable.' : '';
+  status.hidden = !message;
+  status.textContent = message;
+}
+
+function renderBasemap(view) {
+  const current = new Map(Array.from(basemap.children, (tile) => [tile.dataset.id, tile]));
+  for (const tile of visibleTiles(view, view.width, view.height)) {
+    const image = current.get(tile.id) || svg('image', { 'data-id': tile.id, 'data-state': 'loading' });
+    if (!image.parentNode) {
+      for (const [event, state] of [['load', 'loaded'], ['error', 'failed']]) {
+        image.addEventListener(event, () => {
+          image.dataset.state = state;
+          updateBasemapStatus();
+        }, { once: true });
+      }
+      image.setAttribute('href', tileBase + tile.path);
+      basemap.append(image);
+    }
+    image.setAttribute('x', tile.left);
+    image.setAttribute('y', tile.top);
+    image.setAttribute('width', tile.size);
+    image.setAttribute('height', tile.size);
+    current.delete(tile.id);
+  }
+  for (const image of current.values()) image.remove();
+  updateBasemapStatus();
+}
+
+function renderMap(visible) {
+  const width = mapViewport.clientWidth;
+  const height = mapViewport.clientHeight;
+  if (!width || !height) return;
+  const lines = selected?.type === 'route' ? routeLines(selected.geometry) : [];
+  const positions = focused && selected
+    ? (lines.length ? lines.flat() : [point(selected)])
+    : [...visible.map(point), ...lines.flat()];
+  const view = mapView(positions, width, height, focused, zoomOffset, zoomCenter);
+  mapFrame = view;
+  map.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  const projection = view.project;
+  renderBasemap(view);
+  markers.replaceChildren();
+  mapReference.replaceChildren();
+  for (const [name, lon, latitude] of cities) {
+    const [x, y] = projection([lon, latitude]);
+    mapReference.append(svg('text', { x, y, class: 'city' }, name));
+  }
+  for (const line of lines) {
+    const attributes = {
+      points: line.map(projection).join(' '), fill: 'none', 'vector-effect': 'non-scaling-stroke',
+      'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+    };
+    markers.append(
+      svg('polyline', { ...attributes, stroke: 'white', 'stroke-width': 6 }),
+      svg('polyline', { ...attributes, class: 'route-line', stroke: '#195944', 'stroke-width': 3 }),
+    );
+  }
+  if (lines.length) {
+    const [x, y] = projection(selected.turnaround || selected.end);
+    const finish = svg('circle', { cx: x, cy: y, r: 6, fill: '#fff', stroke: '#195944', 'stroke-width': 2, class: 'route-end' });
+    finish.append(svg('title', {}, selected.turnaround ? 'Turnaround' : 'Finish'));
+    markers.append(finish);
+  }
+  const mapped = focused && selected ? [selected] : [...visible.filter((item) => item !== selected), ...[selected].filter(Boolean)];
+  for (const item of mapped) {
+    const [x, y] = projection(point(item));
+    const fill = item.type === 'visit' ? '#a24828' : '#195944';
+    const group = svg('g', { transform: `translate(${x} ${y})`, role: 'button', tabindex: 0,
+      'aria-label': item.name, 'data-item-id': item.id });
+    const progress = [item.progress.completed && 'Completed', item.progress.bonus && 'Bonus completed'].filter(Boolean);
+    if (progress.length) group.setAttribute('aria-description', progress.join('. '));
+    group.append(svg('title', {}, [item.name, ...progress].join(' · ')), svg('circle', { r: 13, fill: 'transparent' }));
+    if (item === selected) group.append(svg('circle', { r: 11, fill: 'none', stroke: fill, 'stroke-width': 1.5 }));
+    const radius = item.progress.completed ? 9 : 6;
+    group.append(item.type === 'visit'
+      ? svg('rect', { x: -radius * 0.78, y: -radius * 0.78, width: radius * 1.56, height: radius * 1.56,
+        transform: 'rotate(45)', fill, stroke: 'white' })
+      : svg('circle', { r: radius, fill, stroke: 'white' }));
+    if (item.progress.completed) group.append(svg('path', {
+      class: 'marker-completed', d: 'M -4 0 L -1 3 L 4 -3', fill: 'none', stroke: 'white',
+      'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
+    }));
+    if (item.progress.bonus) group.append(svg('path', {
+      class: 'marker-bonus', d: 'M 0 -7 L 2.1 -2.6 L 7 -2.2 L 3.4 1 L 4.5 6 L 0 3.4 L -4.5 6 L -3.4 1 L -7 -2.2 L -2.1 -2.6 Z',
+      transform: 'translate(10 -9)', fill: '#8b5407', stroke: 'white', 'stroke-width': 1.3,
+      'stroke-linejoin': 'round', 'aria-hidden': 'true',
+    }));
+    const open = () => select(item);
+    group.addEventListener('click', open);
+    group.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        open();
+        [...markers.querySelectorAll('[role="button"]')].find((node) => node.getAttribute('aria-label') === item.name)?.focus();
+      }
+    });
+    markers.append(group);
+  }
+  $('#reset-map').hidden = !focused && zoomOffset === 0;
+  $('#zoom-out').disabled = zoomOffset <= -2;
+  $('#zoom-in').disabled = zoomOffset >= 3;
+}
+
+function renderDetail() {
+  const panel = $('#detail');
+  panel.replaceChildren();
+  if (!selected) {
+    panel.append(el('p', 'Choose a place or route to see its details.'));
+    return;
+  }
+  const item = selected;
+  const visit = item.type === 'visit';
+  panel.append(el('p', [visit ? 'Visit' : 'Run', item.status === 'published' ? '' : item.status].filter(Boolean).join(' · '), 'eyebrow'),
+    el('h2', item.name), el('p', item.description));
+  if (editing) {
+    const edit = el('button', 'Edit item');
+    edit.id = 'edit-item';
+    edit.type = 'button';
+    edit.addEventListener('click', () => editor.open(item));
+    panel.append(edit);
+  }
+  if (webUrl(item.photo?.image_url)) {
+    const photo = el('img');
+    photo.alt = `Photo of the ${item.name} area`;
+    photo.loading = 'lazy';
+    photo.addEventListener('error', () => { photo.hidden = true; });
+    photo.src = item.photo.image_url;
+    panel.append(photo);
+    if (webUrl(item.photo.source_url)) panel.append(link(`Photo source · ${item.photo.credit}`, item.photo.source_url));
+  }
+  if (!visit) {
+    panel.append(el('p', [item.suggested_distance, item.terrain, item.difficulty].join(' · ')),
+      el('p', `Start: ${item.start_description}`),
+      el('small', item.turnaround ? 'Finish at the start after returning from the marked turnaround.' : 'The hollow marker shows the approximate finish.'),
+      el('small', item.geometry_status === 'verified' ? 'Verified route geometry.' : 'Provisional route geometry. Use an authoritative trail map for navigation.', 'muted'));
+    const exportLink = el('a', 'Download GeoJSON');
+    exportLink.href = 'data:application/geo+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(item.geometry));
+    exportLink.download = `${item.id}.geojson`;
+    const downloads = el('p');
+    downloads.append(exportLink);
+    panel.append(downloads);
+  }
+  if (webUrl(item.information_url)) panel.append(link(visit ? 'Visit website' : 'Route information', item.information_url));
+  const zoom = el('button', 'Focus on map');
+  zoom.type = 'button';
+  zoom.addEventListener('click', () => {
+    focused = true;
+    resetZoom();
+    renderMap(visibleItems());
+    if (matchMedia('(max-width: 620px)').matches) map.scrollIntoView({ block: 'nearest' });
+  });
+  panel.append(zoom, progressForm(item));
+}
+
+function progressForm(item) {
+  const form = el('form');
+  const fields = {};
+  for (const [key, label] of [['completed', 'Completed'], ['bonus', 'Bonus task completed']]) {
+    const row = el('label');
+    const checkbox = el('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = item.progress[key];
+    checkbox.disabled = !editing;
+    row.append(checkbox, ` ${label}`);
+    fields[key] = checkbox;
+    form.append(row);
+  }
+  if (item.bonus_task) form.append(el('small', item.bonus_task, 'muted'));
+  if (!editing) {
+    if (item.progress.notes) form.append(el('p', item.progress.notes, 'preview'));
+    return form;
+  }
+  const label = el('label', 'Notes');
+  const notes = el('textarea');
+  notes.value = item.progress.notes;
+  notes.maxLength = 1000;
+  notes.rows = 3;
+  label.append(notes);
+  const save = el('button', 'Save progress', 'primary');
+  const feedback = el('p', '', 'feedback');
+  feedback.setAttribute('role', 'status');
+  const preview = el('div');
+  form.append(label, save, feedback, preview);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    save.disabled = true;
+    feedback.textContent = 'Saving…';
+    preview.replaceChildren();
+    const controls = [fields.completed, fields.bonus, notes];
+    controls.forEach((control) => { control.disabled = true; });
+    try {
+      const result = await api('progress', {
+        id: item.id, completed: fields.completed.checked, bonus: fields.bonus.checked, notes: notes.value,
+      });
+      item.progress = result.progress;
+      notes.value = item.progress.notes;
+      const visible = visibleItems();
+      renderList(visible);
+      renderMap(visible);
+      feedback.textContent = 'Progress saved.';
+      if (result.notifications.length) {
+        preview.append(el('small', 'Slack preview · saved locally', 'muted'),
+          ...result.notifications.map((notification) => el('p', notification, 'preview')));
+      }
+    } catch (error) {
+      if (error.status === 401) showLanding(error.message);
+      else feedback.textContent = error.message;
+    } finally {
+      save.disabled = false;
+      controls.forEach((control) => { control.disabled = false; });
+    }
+  });
+  return form;
+}
+
+function render() {
+  const visible = visibleItems();
+  if (!visible.includes(selected)) selected = visible[0];
+  document.querySelectorAll('[data-filter]').forEach((button) =>
+    button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
+  renderList(visible);
+  renderMap(visible);
+  renderDetail();
+}
+
+document.querySelectorAll('[data-filter]').forEach((button) => button.addEventListener('click', () => {
+  filter = button.dataset.filter;
+  focused = false;
+  resetZoom();
+  render();
+}));
+$('#search').addEventListener('input', () => {
+  focused = false;
+  resetZoom();
+  render();
+});
+$('#reset-map').addEventListener('click', () => {
+  focused = false;
+  resetZoom();
+  renderMap(visibleItems());
+});
+function changeZoom(delta, anchor) {
+  const next = Math.max(-2, Math.min(3, zoomOffset + delta));
+  if (!mapFrame || next === zoomOffset) return;
+  if (anchor) {
+    const { width, height, origin, scale, scaleAt } = mapFrame;
+    const nextScale = scaleAt(next);
+    zoomCenter = anchor.map((pixel, axis) =>
+      (pixel - origin[axis]) / scale + ((axis === 0 ? width : height) / 2 - pixel) / nextScale);
+  }
+  zoomOffset = next;
+  renderMap(visibleItems());
+}
+$('#zoom-out').addEventListener('click', () => changeZoom(-1));
+$('#zoom-in').addEventListener('click', () => changeZoom(1));
+
+let wheelDelta = 0;
+let lastWheelAt = 0;
+map.addEventListener('wheel', (event) => {
+  if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+  event.preventDefault();
+  if (event.timeStamp - lastWheelAt > 180 || wheelDelta * event.deltaY < 0) wheelDelta = 0;
+  lastWheelAt = event.timeStamp;
+  const units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? mapViewport.clientHeight : 1;
+  wheelDelta += event.deltaY * units;
+  if (Math.abs(wheelDelta) < 45) return;
+  const bounds = map.getBoundingClientRect();
+  changeZoom(wheelDelta < 0 ? 1 : -1, [event.clientX - bounds.left, event.clientY - bounds.top]);
+  wheelDelta = 0;
+}, { passive: false });
+
+new ResizeObserver(() => {
+  if (!dashboard.hidden) renderMap(visibleItems());
+}).observe(mapViewport);
+load().catch((error) => showLanding(error.status === 401 ? '' : error.message));

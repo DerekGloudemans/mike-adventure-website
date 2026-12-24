@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bay Area Adventure Map</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <main id="landing" class="landing">
+    <form id="login">
+      <p class="eyebrow">Bay Area</p>
+      <h1>Adventure Map</h1>
+      <p class="muted">Explore places to visit and routes to run.</p>
+      <label for="password">Site password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit">Open map</button>
+      <p class="feedback" id="login-status" role="status"></p>
+    </form>
+  </main>
+
+  <main id="dashboard" class="dashboard" hidden>
+    <header class="masthead">
+      <div><p class="eyebrow">Bay Area</p><h1>Adventure Map</h1></div>
+      <div class="session"><span id="role"></span> <button id="add-item" type="button" hidden>Add item</button>
+        <button id="change-mode" type="button">Change mode</button>
+        <button id="logout" type="button">Sign out</button>
+      </div>
+    </header>
+    <div class="workspace">
+      <aside class="catalog" aria-label="Places and routes">
+        <div class="filters" aria-label="Filter by type">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="visit" aria-pressed="false">Visits</button>
+          <button type="button" data-filter="route" aria-pressed="false">Runs</button>
+        </div>
+        <label for="search" class="sr-only">Find a place or route</label>
+        <input id="search" type="search" placeholder="Find a place or route">
+        <ul id="items"></ul>
+      </aside>
+      <section class="map-panel" aria-label="Map">
+        <div class="map-header">
+          <h2>Regional overview</h2>
+          <div class="map-controls" aria-label="Map controls">
+            <button id="zoom-out" aria-label="Zoom out" type="button">−</button>
+            <button id="zoom-in" aria-label="Zoom in" type="button">+</button>
+            <button id="reset-map" type="button">Show all</button>
+          </div>
+        </div>
+        <div class="map-viewport">
+          <svg id="map" viewBox="0 0 700 510" role="group" aria-label="Geographic overview of visits and runs">
+            <g id="map-reference" aria-hidden="true"></g>
+            <g id="map-basemap" aria-hidden="true"></g>
+            <g id="map-overlays"></g>
+          </svg>
+          <p id="basemap-status" class="map-status" role="status" hidden></p>
+        </div>
+        <footer class="map-footer">
+          <span><i class="visit-key"></i> Visit</span><span><i class="route-key"></i> Run start</span>
+          <span><i class="end-key"></i> Run end or turnaround</span>
+          <span><i class="completion-key" aria-hidden="true">✓</i> Completed</span>
+          <span><i class="bonus-key" aria-hidden="true">★</i> Bonus completed</span>
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+        </footer>
+      </section>
+      <aside id="detail" class="detail" aria-label="Selected item"></aside>
+    </div>
+  </main>
+  <dialog id="mode-dialog" aria-labelledby="mode-title">
+    <form method="dialog">
+      <h2 id="mode-title">Choose a mode</h2>
+      <div class="mode-labels" aria-hidden="true"><span>not mike</span><span>mike</span></div>
+      <input id="mode-slider" type="range" min="-1" max="1" step="1" value="0"
+        aria-label="Access mode. Left is not mike. Right is mike." aria-valuetext="No mode selected">
+      <p id="mode-status" role="status" class="feedback">Slide left or right to choose.</p>
+      <button id="mode-continue" type="submit" class="primary" disabled>Continue</button>
+    </form>
+  </dialog>
+  <dialog id="catalog-editor" aria-labelledby="editor-title">
+    <form id="item-form">
+      <h2 id="editor-title">Add item</h2>
+      <div class="editor-fields">
+        <label>Item type<select name="type"><option value="visit">Visit</option><option value="route">Run</option></select></label>
+        <label>Publication status<select name="status"><option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select></label>
+        <label class="wide">Name<input name="name" required maxlength="160"></label>
+        <label class="wide">Description<textarea name="description" rows="2" maxlength="4000"></textarea></label>
+        <label>Category<input name="category" maxlength="80"></label>
+        <label>Website<input name="information_url" type="url" maxlength="2000"></label>
+        <label class="wide">Bonus task<textarea name="bonus_task" rows="2" maxlength="1000"></textarea></label>
+        <fieldset id="visit-fields" class="wide editor-fields">
+          <legend>Visit location</legend>
+          <label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any"></label>
+          <label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any"></label>
+        </fieldset>
+        <fieldset id="route-fields" class="wide editor-fields" hidden disabled>
+          <legend>Run details</legend>
+          <label class="wide">GPX file<input name="gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml"></label>
+          <p class="wide muted" id="track-summary" role="status"></p>
+          <label class="wide"><input name="outbound" type="checkbox"> GPX shows the outbound leg only. Finish at the start.</label>
+          <label>Track status<select name="geometry_status"><option value="provisional">Provisional</option><option value="verified">Verified</option></select></label>
+          <label>Suggested distance<input name="suggested_distance" maxlength="100"></label>
+          <label>Terrain<input name="terrain" maxlength="80"></label>
+          <label>Difficulty<input name="difficulty" maxlength="80"></label>
+          <label class="wide">Starting area<input name="start_description" maxlength="240"></label>
+        </fieldset>
+      </div>
+      <p id="edit-status" class="feedback" role="status"></p>
+      <div class="editor-actions">
+        <button type="submit" class="primary">Save item</button>
+        <button id="cancel-edit" type="button">Cancel</button>
+        <button id="request-delete" class="danger" type="button" hidden>Delete item</button>
+      </div>
+      <section id="confirm-delete" hidden aria-label="Confirm deletion">
+        <p id="delete-message"></p>
+        <div class="editor-actions">
+          <button id="delete-item" class="danger" type="button">Permanently delete</button>
+          <button id="cancel-delete" type="button">Keep item</button>
+        </div>
+      </section>
+    </form>
+  </dialog>
+</body>
+</html>

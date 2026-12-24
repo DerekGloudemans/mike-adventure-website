@@ -1,0 +1,7 @@
+/.local/
+/.env
+/.env.*
+/_site/
+/existing-data.json
+/source/
+/PROJECT-SPECIFICATION.md

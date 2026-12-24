@@ -1,0 +1,20 @@
+[
+  {
+    "id": "sample-coffee-mountain-view",
+    "type": "visit",
+    "name": "Coffee in Mountain View",
+    "category": "Coffee",
+    "point": [-122.078, 37.393],
+    "description": "A sample coffee stop near downtown Mountain View. Choose a café when you visit.",
+    "bonus_task": "Try a drink you have never ordered before."
+  },
+  {
+    "id": "sample-coffee-santa-cruz",
+    "type": "visit",
+    "name": "Coffee in Santa Cruz",
+    "category": "Coffee",
+    "point": [-122.026, 36.974],
+    "description": "A sample downtown Santa Cruz coffee stop to pair with a run on the coast.",
+    "bonus_task": "Bring a reusable cup."
+  }
+]
