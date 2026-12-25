@@ -84,9 +84,12 @@ h2 { font-size: 2rem; line-height: 1; }
 .catalog, .map-panel, .detail { background: var(--paper); border: 1px solid var(--line); min-width: 0; }
 .catalog, .detail { padding: clamp(.85rem, 1.3vw, 1.2rem); }
 .catalog h2 { margin-bottom: .75rem; font-size: clamp(1.5rem, 2.1vw, 2rem); }
-.filters { display: flex; gap: .35rem; margin-bottom: .65rem; }
+.filters { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .65rem; }
 .filters button { flex: 1; padding-inline: .35rem; font-size: .85rem; }
+.filters .classics-filter { flex-basis: 100%; }
 .filters [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.route-sort { display: grid; gap: .2rem; margin-top: .55rem; color: var(--muted); font-size: .8rem; font-weight: 600; }
+.route-sort select { color: var(--ink); font-size: .85rem; }
 #items { list-style: none; padding: .2rem 0; margin-top: .4rem; max-height: 62vh; overflow: auto; }
 #items li + li { border-top: 1px solid var(--line); }
 #items button { display: block; width: 100%; border: 0; border-radius: 0; padding: .6rem .65rem; text-align: left; line-height: 1.2; overflow-wrap: anywhere; }

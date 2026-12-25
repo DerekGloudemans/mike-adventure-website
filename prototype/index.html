@@ -42,9 +42,18 @@
           <button type="button" data-filter="all" aria-pressed="true">All</button>
           <button type="button" data-filter="visit" aria-pressed="false">Visits</button>
           <button type="button" data-filter="route" aria-pressed="false">Runs</button>
+          <button class="classics-filter" type="button" data-filter="classics" aria-pressed="false">Mountain View Classics</button>
         </div>
         <label for="search" class="sr-only">Find a place or route</label>
         <input id="search" type="search" placeholder="Find a place or route">
+        <label class="route-sort" id="route-sort-label" for="route-sort">Sort runs
+          <select id="route-sort">
+            <option value="default">Catalog order</option>
+            <option value="length">Run distance · shortest first</option>
+            <option value="difficulty">Difficulty · easiest first</option>
+            <option value="nearby">From Gemello Park · nearest first</option>
+          </select>
+        </label>
         <ul id="items"></ul>
       </aside>
       <section class="map-panel" aria-label="Map">

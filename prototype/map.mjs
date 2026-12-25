@@ -1,6 +1,15 @@
 const tilePixels = 256;
 const mercatorLimit = 85.05112878;
 
+export function milesBetween([longitude, latitude], [otherLongitude, otherLatitude]) {
+  const radians = Math.PI / 180;
+  const latitudeDelta = (otherLatitude - latitude) * radians;
+  const longitudeDelta = (otherLongitude - longitude) * radians;
+  const angle = Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(latitude * radians) * Math.cos(otherLatitude * radians) * Math.sin(longitudeDelta / 2) ** 2;
+  return 2 * 3958.76 * Math.asin(Math.sqrt(Math.min(1, angle)));
+}
+
 export function worldPoint([longitude, latitude]) {
   const bounded = Math.max(-mercatorLimit, Math.min(mercatorLimit, latitude));
   const radians = bounded * Math.PI / 180;

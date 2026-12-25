@@ -2,7 +2,7 @@ import { routeLines, webUrl } from './catalog.mjs';
 import { catalogEditor } from './editor.mjs';
 import { supabaseConfig } from './config.mjs';
 import { supabaseApi } from './supabase.mjs';
-import { mapView, visibleTiles } from './map.mjs';
+import { mapView, milesBetween, visibleTiles } from './map.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const dashboard = $('#dashboard');
@@ -18,6 +18,10 @@ let items = [];
 let selected;
 let editing = false;
 let filter = 'all';
+const routeSort = $('#route-sort');
+const classicsCategory = 'Mountain View Classics';
+const gemelloPark = [-122.10116, 37.39272]; // OpenStreetMap way 595971479
+const difficultyRank = new Map([['easy', 0], ['moderate', 1], ['hard', 2], ['strenuous', 2]]);
 let focused = false;
 let zoomOffset = 0;
 let zoomCenter;
@@ -75,6 +79,7 @@ async function load() {
   focused = false;
   resetZoom();
   filter = 'all';
+  routeSort.value = 'default';
   $('#search').value = '';
   dashboard.hidden = false;
   landing.hidden = true;
@@ -150,10 +155,46 @@ modeSlider.addEventListener('input', () => {
 modeDialog.addEventListener('cancel', (event) => event.preventDefault());
 $('#change-mode').addEventListener('click', openModeDialog);
 
+function runMiles(item) {
+  const distance = item.suggested_distance?.match(/(\d+(?:\.\d+)?)\s*(?:[-–—]\s*(\d+(?:\.\d+)?)\s*)?(mi(?:les?)?|km|kilometers?)\b/i);
+  if (distance) {
+    const first = Number(distance[1]);
+    const estimate = distance[2] ? (first + Number(distance[2])) / 2 : first;
+    return /^(km|kilo)/i.test(distance[3]) ? estimate / 1.609344 : estimate;
+  }
+  const lines = routeLines(item.geometry);
+  if (!lines.length) return Infinity;
+  const length = lines.reduce((total, line) => total + line.slice(1).reduce(
+    (sum, point, index) => sum + milesBetween(line[index], point), 0), 0);
+  return item.turnaround ? length * 2 : length;
+}
+
+function milesFromGemello(item) {
+  return milesBetween(gemelloPark, item.start);
+}
+
+function isLoop(item) {
+  return !item.turnaround && item.start.every((coordinate, index) => coordinate === item.end[index]);
+}
+
+const sortMetrics = {
+  length: runMiles,
+  difficulty: (item) => difficultyRank.get(item.difficulty?.trim().toLowerCase()) ?? Infinity,
+  nearby: milesFromGemello,
+};
+
 function visibleItems() {
   const query = $('#search').value.trim().toLowerCase();
-  return items.filter((item) => (editing || item.status === 'published') && (filter === 'all' || item.type === filter) &&
+  const visible = items.filter((item) => (editing || item.status === 'published') &&
+    (filter === 'all' || item.type === filter ||
+      (filter === 'classics' && item.type === 'route' && item.category === classicsCategory)) &&
     [item.name, item.category, item.terrain, item.start_description].some((value) => value?.toLowerCase().includes(query)));
+  const metric = sortMetrics[routeSort.value];
+  if (!metric || filter === 'visit') return visible;
+
+  const runs = visible.filter((item) => item.type === 'route').map((item) => ({ item, rank: metric(item) }));
+  runs.sort((a, b) => a.rank - b.rank || a.item.name.localeCompare(b.item.name));
+  return [...runs.map(({ item }) => item), ...visible.filter((item) => item.type === 'visit')];
 }
 
 const editor = catalogEditor({
@@ -164,7 +205,7 @@ const editor = catalogEditor({
     if (index < 0) items.push(item);
     else items[index] = item;
     $('#search').value = '';
-    if (filter !== 'all') filter = item.type;
+    if (filter !== 'all' && !(filter === 'classics' && item.type === 'route' && item.category === classicsCategory)) filter = item.type;
     selected = item;
     focused = false;
     resetZoom();
@@ -199,7 +240,11 @@ function renderList(visible) {
     if (item === selected) button.setAttribute('aria-current', 'true');
     const label = item.type === 'visit' ? 'Visit' : 'Run';
     const status = item.status === 'published' ? '' : ` · ${item.status === 'draft' ? 'Draft' : 'Archived'}`;
-    button.append(el('small', label + status));
+    const runInfo = item.type === 'route' ? [
+      routeSort.value === 'nearby' ? `${milesFromGemello(item).toFixed(1)} mi from Gemello Park` : item.suggested_distance,
+      item.difficulty,
+    ] : [];
+    button.append(el('small', [label + status, ...runInfo].filter(Boolean).join(' · ')));
     const badges = el('span', '', 'item-progress');
     for (const [complete, kind, symbol, text] of [
       [item.progress.completed, 'completed', '✓', 'Completed'],
@@ -302,7 +347,7 @@ function renderMap(visible) {
       svg('polyline', { ...attributes, class: 'route-line', stroke: '#195944', 'stroke-width': 3 }),
     );
   }
-  if (lines.length) {
+  if (lines.length && !isLoop(selected)) {
     const [x, y] = projection(selected.turnaround || selected.end);
     const finish = svg('circle', { cx: x, cy: y, r: 6, fill: '#fff', stroke: '#195944', 'stroke-width': 2, class: 'route-end' });
     finish.append(svg('title', {}, selected.turnaround ? 'Turnaround' : 'Finish'));
@@ -359,6 +404,7 @@ function renderDetail() {
   const visit = item.type === 'visit';
   panel.append(el('p', [visit ? 'Visit' : 'Run', item.status === 'published' ? '' : item.status].filter(Boolean).join(' · '), 'eyebrow'),
     el('h2', item.name), el('p', item.description));
+  if (!visit && item.category === classicsCategory) panel.append(el('p', classicsCategory, 'eyebrow'));
   if (editing) {
     const edit = el('button', 'Edit item');
     edit.id = 'edit-item';
@@ -376,9 +422,12 @@ function renderDetail() {
     if (webUrl(item.photo.source_url)) panel.append(link(`Photo source · ${item.photo.credit}`, item.photo.source_url));
   }
   if (!visit) {
-    panel.append(el('p', [item.suggested_distance, item.terrain, item.difficulty].join(' · ')),
+    panel.append(el('p', [item.suggested_distance, item.terrain, item.difficulty].filter(Boolean).join(' · ')),
       el('p', `Start: ${item.start_description}`),
-      el('small', item.turnaround ? 'Finish at the start after returning from the marked turnaround.' : 'The hollow marker shows the approximate finish.'),
+      el('small', `${milesFromGemello(item).toFixed(1)} mi from Gemello Park (straight line).`, 'muted'),
+      el('small', item.turnaround ? 'Finish at the start after returning from the marked turnaround.' :
+        isLoop(item) ? 'This loop finishes where it starts.' :
+        'The hollow marker shows the approximate finish.'),
       el('small', item.geometry_status === 'verified' ? 'Verified route geometry.' : 'Provisional route geometry. Use an authoritative trail map for navigation.', 'muted'));
     const exportLink = el('a', 'Download GeoJSON');
     exportLink.href = 'data:application/geo+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(item.geometry));
@@ -463,6 +512,7 @@ function progressForm(item) {
 function render() {
   const visible = visibleItems();
   if (!visible.includes(selected)) selected = visible[0];
+  $('#route-sort-label').hidden = filter === 'visit';
   document.querySelectorAll('[data-filter]').forEach((button) =>
     button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
   renderList(visible);
@@ -476,6 +526,7 @@ document.querySelectorAll('[data-filter]').forEach((button) => button.addEventLi
   resetZoom();
   render();
 }));
+routeSort.addEventListener('change', () => renderList(visibleItems()));
 $('#search').addEventListener('input', () => {
   focused = false;
   resetZoom();
