@@ -74,6 +74,7 @@ const staticFiles = new Map([
   ['/supabase.mjs', ['supabase.mjs', 'text/javascript']],
   ['/config.mjs', ['config.mjs', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],
+  ['/rodeo-beach.webp', ['rodeo-beach.webp', 'image/webp']],
 ]);
 const status = ({ completed, bonus, notes } = emptyProgress) => ({ completed: Boolean(completed), bonus: Boolean(bonus), notes });
 
@@ -105,7 +106,8 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && file) {
       const bytes = path === '/config.mjs' && localHostedConfig
         ? localHostedConfig : await read(`./prototype/${file[0]}`);
-      res.writeHead(200, { 'Content-Type': `${file[1]}; charset=utf-8` });
+      const contentType = file[1].startsWith('text/') ? `${file[1]}; charset=utf-8` : file[1];
+      res.writeHead(200, { 'Content-Type': contentType });
       return res.end(bytes);
     }
     const token = req.headers.cookie?.match(/(?:^|; )adventure_session=([a-f0-9]{64})(?:;|$)/)?.[1];

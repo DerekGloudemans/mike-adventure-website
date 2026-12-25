@@ -4,20 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bay Area Adventure Map</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&amp;family=Barlow:wght@400;500;600;700&amp;display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" type="module"></script>
 </head>
 <body>
   <main id="landing" class="landing">
-    <form id="login">
+    <img class="landing-photo" src="rodeo-beach.webp" alt="" fetchpriority="high">
+    <header class="landing-heading">
       <p class="eyebrow">Bay Area</p>
-      <h1>Adventure Map</h1>
-      <p class="muted">Explore places to visit and routes to run.</p>
+      <h1><span>Adventure</span> <span>Map</span></h1>
+      <p class="landing-intro">Explore places to visit and routes to run.</p>
+    </header>
+    <form id="login">
       <label for="password">Site password</label>
       <input id="password" type="password" autocomplete="current-password" required>
-      <button class="primary" type="submit">Open map</button>
+      <button class="primary" type="submit">Open map <span aria-hidden="true">→</span></button>
       <p class="feedback" id="login-status" role="status"></p>
     </form>
+    <a class="photo-credit" href="https://www.nps.gov/goga/planyourvisit/rodeo-beach-and-lagoon.htm" target="_blank" rel="noopener">Rodeo Beach · Photo by Lara Volski, NPS</a>
   </main>
 
   <main id="dashboard" class="dashboard" hidden>
@@ -30,6 +37,7 @@
     </header>
     <div class="workspace">
       <aside class="catalog" aria-label="Places and routes">
+        <h2>Places &amp; routes</h2>
         <div class="filters" aria-label="Filter by type">
           <button type="button" data-filter="all" aria-pressed="true">All</button>
           <button type="button" data-filter="visit" aria-pressed="false">Visits</button>
