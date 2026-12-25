@@ -68,6 +68,7 @@ const sessions = new Map();
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html']],
   ['/app.js', ['app.js', 'text/javascript']],
+  ['/basemap.mjs', ['basemap.mjs', 'text/javascript']],
   ['/catalog.mjs', ['catalog.mjs', 'text/javascript']],
   ['/map.mjs', ['map.mjs', 'text/javascript']],
   ['/editor.mjs', ['editor.mjs', 'text/javascript']],
@@ -102,7 +103,7 @@ const server = createServer(async (req, res) => {
   try {
     if (req.headers.host !== `127.0.0.1:${port}`) return json(res, 400, { error: 'Use the local prototype URL.' });
     const path = new URL(req.url, origin).pathname;
-    const file = staticFiles.get(path);
+    const file = staticFiles.get(path) || (/^\/route-photos\/[a-z0-9-]+\.jpg$/.test(path) && [path.slice(1), 'image/jpeg']);
     if (req.method === 'GET' && file) {
       const bytes = path === '/config.mjs' && localHostedConfig
         ? localHostedConfig : await read(`./prototype/${file[0]}`);

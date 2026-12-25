@@ -54,7 +54,7 @@ export function supabaseApi(config) {
       if (data.action === 'delete') return request('delete-item', { id: data.id });
       const item = validateItem(data.item);
       const { item: row } = await request('save-item', {
-        id: data.item.id ?? null, kind: item.type, row: catalogRow(item),
+        id: data.item.id ?? null, kind: item.type, row: { ...catalogRow(item), photo: item.photo },
       });
       return { item: fromRow(row) };
     }

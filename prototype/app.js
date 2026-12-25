@@ -3,6 +3,7 @@ import { catalogEditor } from './editor.mjs';
 import { supabaseConfig } from './config.mjs';
 import { supabaseApi } from './supabase.mjs';
 import { mapView, milesBetween, visibleTiles } from './map.mjs';
+import { createBasemap, syncBasemap } from './basemap.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const dashboard = $('#dashboard');
@@ -26,6 +27,11 @@ let focused = false;
 let zoomOffset = 0;
 let zoomCenter;
 let mapFrame;
+let vectorBasemap;
+let vectorReady = false;
+let vectorStarted = false;
+const minimumZoomOffset = -10;
+const maximumZoomOffset = 3;
 
 function resetZoom() {
   zoomOffset = 0;
@@ -122,7 +128,7 @@ const modeSlider = $('#mode-slider');
 const modeOptions = $('#mode-options').children;
 
 function updateMode() {
-  $('#role').textContent = editing ? 'Editing enabled' : 'Viewing';
+  $('#role').textContent = editing ? 'Mike' : 'Not Mike';
   $('#add-item').hidden = !editing;
 }
 
@@ -224,7 +230,7 @@ const editor = catalogEditor({
 $('#add-item').addEventListener('click', () => editor.open());
 
 function select(item, zoom = false) {
-  if (item === selected && focused === zoom) return;
+  if (item === selected && focused === zoom && (!zoom || (!zoomOffset && !zoomCenter))) return;
   selected = item;
   focused = zoom;
   resetZoom();
@@ -295,6 +301,25 @@ function updateBasemapStatus() {
 }
 
 function renderBasemap(view) {
+  if (!vectorStarted) {
+    vectorStarted = true;
+    const useVector = (ready) => {
+      if (vectorReady === ready) return;
+      vectorReady = ready;
+      if (mapFrame) renderBasemap(mapFrame);
+    };
+    createBasemap($('#vector-basemap'), () => useVector(true), () => useVector(false)).then((surface) => {
+      vectorBasemap = surface;
+      if (mapFrame) syncBasemap(surface, mapFrame);
+    }).catch(() => useVector(false));
+  }
+  if (vectorBasemap) syncBasemap(vectorBasemap, view);
+  mapViewport.classList.toggle('vector-ready', vectorReady);
+  if (vectorReady) {
+    if (basemap.hasChildNodes()) basemap.replaceChildren();
+    $('#basemap-status').hidden = true;
+    return;
+  }
   const current = new Map(Array.from(basemap.children, (tile) => [tile.dataset.id, tile]));
   for (const tile of visibleTiles(view, view.width, view.height)) {
     const image = current.get(tile.id) || svg('image', { 'data-id': tile.id, 'data-state': 'loading' });
@@ -353,17 +378,20 @@ function renderMap(visible) {
     finish.append(svg('title', {}, selected.turnaround ? 'Turnaround' : 'Finish'));
     markers.append(finish);
   }
-  const mapped = focused && selected ? [selected] : [...visible.filter((item) => item !== selected), ...[selected].filter(Boolean)];
+  const mapped = [...visible.filter((item) => item !== selected), ...[selected].filter(Boolean)];
   for (const item of mapped) {
     const [x, y] = projection(point(item));
+    if (x < -20 || x > width + 20 || y < -20 || y > height + 20) continue;
     const fill = item.type === 'visit' ? '#a24828' : '#195944';
+    const difficulty = sortMetrics.difficulty(item);
+    const radius = item.type === 'visit' ? 7 : [5, 7, 9][difficulty] ?? 7;
     const group = svg('g', { transform: `translate(${x} ${y})`, role: 'button', tabindex: 0,
       'aria-label': item.name, 'data-item-id': item.id });
     const progress = [item.progress.completed && 'Completed', item.progress.bonus && 'Bonus completed'].filter(Boolean);
-    if (progress.length) group.setAttribute('aria-description', progress.join('. '));
-    group.append(svg('title', {}, [item.name, ...progress].join(' · ')), svg('circle', { r: 13, fill: 'transparent' }));
-    if (item === selected) group.append(svg('circle', { r: 11, fill: 'none', stroke: fill, 'stroke-width': 1.5 }));
-    const radius = item.progress.completed ? 9 : 6;
+    const description = [item.difficulty, ...progress].filter(Boolean);
+    if (description.length) group.setAttribute('aria-description', description.join('. '));
+    group.append(svg('title', {}, [item.name, ...description].join(' · ')), svg('circle', { r: 13, fill: 'transparent' }));
+    if (item === selected) group.append(svg('circle', { r: radius + 4, fill: 'none', stroke: fill, 'stroke-width': 1.5 }));
     group.append(item.type === 'visit'
       ? svg('rect', { x: -radius * 0.78, y: -radius * 0.78, width: radius * 1.56, height: radius * 1.56,
         transform: 'rotate(45)', fill, stroke: 'white' })
@@ -374,10 +402,10 @@ function renderMap(visible) {
     }));
     if (item.progress.bonus) group.append(svg('path', {
       class: 'marker-bonus', d: 'M 0 -7 L 2.1 -2.6 L 7 -2.2 L 3.4 1 L 4.5 6 L 0 3.4 L -4.5 6 L -3.4 1 L -7 -2.2 L -2.1 -2.6 Z',
-      transform: 'translate(10 -9)', fill: '#8b5407', stroke: 'white', 'stroke-width': 1.3,
+      transform: `translate(${radius + 4} ${-radius - 3})`, fill: '#8b5407', stroke: 'white', 'stroke-width': 1.3,
       'stroke-linejoin': 'round', 'aria-hidden': 'true',
     }));
-    const open = () => select(item);
+    const open = () => select(item, true);
     group.addEventListener('click', open);
     group.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -388,9 +416,9 @@ function renderMap(visible) {
     });
     markers.append(group);
   }
-  $('#reset-map').hidden = !focused && zoomOffset === 0;
-  $('#zoom-out').disabled = zoomOffset <= -2;
-  $('#zoom-in').disabled = zoomOffset >= 3;
+  $('#reset-map').hidden = !focused && zoomOffset === 0 && !zoomCenter;
+  $('#zoom-out').disabled = zoomOffset <= minimumZoomOffset || view.scaleAt(zoomOffset - 1) === view.scale;
+  $('#zoom-in').disabled = zoomOffset >= maximumZoomOffset || view.scaleAt(zoomOffset + 1) === view.scale;
 }
 
 function renderDetail() {
@@ -419,7 +447,8 @@ function renderDetail() {
     photo.addEventListener('error', () => { photo.hidden = true; });
     photo.src = item.photo.image_url;
     panel.append(photo);
-    if (webUrl(item.photo.source_url)) panel.append(link(`Photo source · ${item.photo.credit}`, item.photo.source_url));
+    if (webUrl(item.photo.source_url)) panel.append(link(item.photo.credit || 'Photo source', item.photo.source_url));
+    else if (item.photo.credit) panel.append(el('small', item.photo.credit, 'muted'));
   }
   if (!visit) {
     panel.append(el('p', [item.suggested_distance, item.terrain, item.difficulty].filter(Boolean).join(' · ')),
@@ -538,8 +567,9 @@ $('#reset-map').addEventListener('click', () => {
   renderMap(visibleItems());
 });
 function changeZoom(delta, anchor) {
-  const next = Math.max(-2, Math.min(3, zoomOffset + delta));
+  const next = Math.max(minimumZoomOffset, Math.min(maximumZoomOffset, zoomOffset + delta));
   if (!mapFrame || next === zoomOffset) return;
+  if (mapFrame.scaleAt(next) === mapFrame.scale) return;
   if (anchor) {
     const { width, height, origin, scale, scaleAt } = mapFrame;
     const nextScale = scaleAt(next);
@@ -551,6 +581,41 @@ function changeZoom(delta, anchor) {
 }
 $('#zoom-out').addEventListener('click', () => changeZoom(-1));
 $('#zoom-in').addEventListener('click', () => changeZoom(1));
+
+let drag;
+let ignoreMapClick = false;
+map.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary || event.button !== 0 || !mapFrame) return;
+  ignoreMapClick = false;
+  drag = { id: event.pointerId, x: event.clientX, y: event.clientY,
+    center: mapFrame.center, scale: mapFrame.scale, moved: false };
+});
+map.addEventListener('pointermove', (event) => {
+  if (!drag || drag.id !== event.pointerId) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!drag.moved) {
+    if (Math.hypot(dx, dy) < 5) return;
+    map.setPointerCapture(event.pointerId);
+    drag.moved = true;
+    ignoreMapClick = true;
+    map.classList.add('dragging');
+  }
+  zoomCenter = [drag.center[0] - dx / drag.scale, drag.center[1] - dy / drag.scale]
+    .map((value) => Math.max(0, Math.min(1, value)));
+  renderMap(visibleItems());
+});
+function endDrag(event) {
+  if (drag?.id !== event.pointerId) return;
+  drag = undefined;
+  map.classList.remove('dragging');
+}
+window.addEventListener('pointerup', endDrag);
+map.addEventListener('pointercancel', endDrag);
+map.addEventListener('lostpointercapture', endDrag);
+map.addEventListener('click', (event) => {
+  if (ignoreMapClick && event.detail) event.stopPropagation();
+}, { capture: true });
 
 let wheelDelta = 0;
 let lastWheelAt = 0;
@@ -568,6 +633,9 @@ map.addEventListener('wheel', (event) => {
 }, { passive: false });
 
 new ResizeObserver(() => {
-  if (!dashboard.hidden) renderMap(visibleItems());
+  if (!dashboard.hidden) {
+    vectorBasemap?.resize();
+    renderMap(visibleItems());
+  }
 }).observe(mapViewport);
 load().catch((error) => showLanding(error.status === 401 ? '' : error.message));

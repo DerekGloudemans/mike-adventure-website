@@ -106,17 +106,25 @@ h2 { font-size: 2rem; line-height: 1; }
 .map-controls { display: flex; gap: .35rem; align-items: center; }
 .map-header h2 { font-size: 1.65rem; }
 .map-footer { font-size: .73rem; color: var(--muted); }
-.map-footer a { margin-left: auto; }
+.map-credit { margin-left: auto; }
 .map-footer i { display: inline-block; width: .6rem; height: .6rem; margin-right: .2rem; }
 .visit-key { background: var(--visit); transform: rotate(45deg); }
 .route-key { border-radius: 50%; background: var(--green); }
+.map-footer .easy-key { width: .38rem; height: .38rem; }
+.map-footer .moderate-key { width: .55rem; height: .55rem; }
+.map-footer .hard-key { width: .72rem; height: .72rem; }
 .end-key { border: 2px solid var(--green); border-radius: 50%; }
 .map-footer :is(.completion-key, .bonus-key) { width: auto; height: auto; line-height: 1; font-style: normal; font-size: .91rem; font-weight: 800; }
 .completion-key { color: var(--green); }
 .bonus-key { color: #77500a; }
-.map-viewport { position: relative; isolation: isolate; width: 100%; min-width: 0; aspect-ratio: 7 / 5; min-height: 240px; }
-#map { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background: #e8f0eb; overflow: hidden; }
-#map-basemap { pointer-events: none; }
+.map-viewport { position: relative; isolation: isolate; width: 100%; min-width: 0; aspect-ratio: 7 / 5; min-height: 240px; background: #e8ebdc; }
+#vector-basemap, #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+#vector-basemap { pointer-events: none; visibility: hidden; }
+.vector-ready #vector-basemap { visibility: visible; }
+#map { display: block; overflow: hidden; touch-action: none; user-select: none; cursor: grab; }
+#map.dragging, #map.dragging [role=button] { cursor: grabbing; }
+#map-basemap { pointer-events: none; filter: saturate(.35) sepia(.16); }
+.vector-ready #map-reference { display: none; }
 .map-status { position: absolute; bottom: .45rem; left: .45rem; right: .45rem; width: fit-content; padding: .3rem .55rem; border-radius: 5px; background: var(--paper); font-size: .78rem; color: var(--muted); pointer-events: none; }
 #map .city { font: 13px "Segoe UI", sans-serif; fill: #435d54; paint-order: stroke; stroke: #e8f0eb; stroke-width: 3px; pointer-events: none; }
 #map [role=button] { cursor: pointer; }
@@ -175,5 +183,5 @@ select { padding: .5rem; width: 100%; }
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .catalog, .detail { grid-column: auto; grid-row: auto; }
   #items { max-height: 11rem; }
-  .map-footer a { margin-left: 0; }
+  .map-credit { margin-left: 0; }
 }

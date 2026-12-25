@@ -40,6 +40,17 @@ export function validateItem(input) {
     if (!isPoint(input.point)) throw Error('Enter valid longitude and latitude coordinates.');
     return { ...item, point: input.point };
   }
+  if (!input.id || input.photo !== undefined) {
+    const { image_url, source_url = '', credit = '' } = input.photo || {};
+    if (typeof image_url !== 'string' || image_url.length > 2000 || !webUrl(image_url)) {
+      throw Error('Enter a valid photo URL for this run.');
+    }
+    if (typeof source_url !== 'string' || source_url.length > 2000 || (source_url && !webUrl(source_url))) {
+      throw Error('Enter a valid photo source URL.');
+    }
+    if (typeof credit !== 'string' || credit.length > 240) throw Error('Keep the photo credit within 240 characters.');
+    item.photo = { image_url: webUrl(image_url), source_url: webUrl(source_url), credit: credit.trim() };
+  }
   const features = input.geometry?.features;
   if (input.geometry?.type !== 'FeatureCollection' || !Array.isArray(features) || !features.length) {
     throw Error('Upload a GPX file with a route or track.');

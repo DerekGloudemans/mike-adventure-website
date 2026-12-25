@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bay Area Adventure Map</title>
+  <title>Mike's Bay Area Adventure Map</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&amp;family=Barlow:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" type="module"></script>
 </head>
@@ -14,8 +15,8 @@
   <main id="landing" class="landing">
     <img class="landing-photo" src="rodeo-beach.webp" alt="" fetchpriority="high">
     <header class="landing-heading">
-      <p class="eyebrow">Bay Area</p>
-      <h1><span>Adventure</span> <span>Map</span></h1>
+      <p class="eyebrow">Mike's Bay Area</p>
+      <h1 aria-label="Mike's Bay Area Adventure Map"><span>Adventure</span> <span>Map</span></h1>
       <p class="landing-intro">Explore places to visit and routes to run.</p>
     </header>
     <form id="login">
@@ -29,7 +30,7 @@
 
   <main id="dashboard" class="dashboard" hidden>
     <header class="masthead">
-      <div><p class="eyebrow">Bay Area</p><h1>Adventure Map</h1></div>
+      <h1>Mike's Bay Area Adventure Map</h1>
       <div class="session"><span id="role"></span> <button id="add-item" type="button" hidden>Add item</button>
         <button id="change-mode" type="button">Change mode</button>
         <button id="logout" type="button">Sign out</button>
@@ -66,6 +67,7 @@
           </div>
         </div>
         <div class="map-viewport">
+          <div id="vector-basemap" aria-hidden="true"></div>
           <svg id="map" viewBox="0 0 700 510" role="group" aria-label="Geographic overview of visits and runs">
             <g id="map-reference" aria-hidden="true"></g>
             <g id="map-basemap" aria-hidden="true"></g>
@@ -74,11 +76,12 @@
           <p id="basemap-status" class="map-status" role="status" hidden></p>
         </div>
         <footer class="map-footer">
-          <span><i class="visit-key"></i> Visit</span><span><i class="route-key"></i> Run start</span>
+          <span><i class="visit-key"></i> Visit</span>
+          <span><i class="route-key easy-key"></i><i class="route-key moderate-key"></i><i class="route-key hard-key"></i> Runs · easy to hard</span>
           <span><i class="end-key"></i> Run end or turnaround</span>
           <span><i class="completion-key" aria-hidden="true">✓</i> Completed</span>
           <span><i class="bonus-key" aria-hidden="true">★</i> Bonus completed</span>
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+          <span class="map-credit"><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></span>
         </footer>
       </section>
       <aside id="detail" class="detail" aria-label="Selected item"></aside>
@@ -86,7 +89,7 @@
   </main>
   <dialog id="mode-dialog" aria-labelledby="mode-title">
     <h2 id="mode-title">Choose a mode</h2>
-    <div class="mode-labels" aria-hidden="true"><span>Viewing</span><span>Editing</span></div>
+    <div class="mode-labels" aria-hidden="true"><span>Not Mike</span><span>Mike</span></div>
     <input id="mode-slider" type="range" min="0" max="5" step="1" value="3" list="mode-stops"
       aria-label="Access mode" aria-describedby="mode-instructions">
     <datalist id="mode-stops">
@@ -101,7 +104,7 @@
       <li>I feel pretty Mike-like.</li>
       <li>I am definitely Mike</li>
     </ol>
-    <p id="mode-instructions" class="muted">Move all the way left to view or all the way right to edit.</p>
+    <p id="mode-instructions" class="muted">Move all the way left for Not Mike, or all the way right for Mike.</p>
   </dialog>
   <dialog id="catalog-editor" aria-labelledby="editor-title">
     <form id="item-form">
@@ -123,6 +126,9 @@
           <legend>Run details</legend>
           <label class="wide">GPX file<input name="gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml"></label>
           <p class="wide muted" id="track-summary" role="status"></p>
+          <label class="wide">Photo URL<input name="photo_url" type="url" maxlength="2000"></label>
+          <label>Photo credit<input name="photo_credit" maxlength="240"></label>
+          <label>Photo source page<input name="photo_source" type="url" maxlength="2000"></label>
           <label class="wide"><input name="outbound" type="checkbox"> GPX shows the outbound leg only. Finish at the start.</label>
           <label>Track status<select name="geometry_status"><option value="provisional">Provisional</option><option value="verified">Verified</option></select></label>
           <label>Suggested distance<input name="suggested_distance" maxlength="100"></label>

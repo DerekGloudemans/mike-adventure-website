@@ -58,6 +58,7 @@ export function catalogEditor({ save, remove, onSaved, onDeleted }) {
     route.hidden = route.disabled = isVisit;
     field('latitude').required = field('longitude').required = isVisit;
     field('gpx').required = !isVisit && !geometry;
+    field('photo_url').required = !isVisit;
   }
 
   function showTrack() {
@@ -105,14 +106,19 @@ export function catalogEditor({ save, remove, onSaved, onDeleted }) {
     event.preventDefault();
     if (pending || saveButton.disabled) return;
     const input = Object.fromEntries(textFields.map((key) => [key, field(key).value]));
+    input.id = current?.id;
     input.type = field('type').value;
     if (input.type === 'visit') input.point = [field('longitude').valueAsNumber, field('latitude').valueAsNumber];
-    else Object.assign(input, { geometry, gpx_filename: filename, outbound: field('outbound').checked });
+    else Object.assign(input, {
+      geometry, gpx_filename: filename, outbound: field('outbound').checked,
+      photo: { image_url: field('photo_url').value, credit: field('photo_credit').value,
+        source_url: field('photo_source').value },
+    });
     busy(true);
     feedback.textContent = 'Saving…';
     try {
       validateItem(input);
-      const item = await save({ ...input, id: current?.id });
+      const item = await save(input);
       dialog.close();
       onSaved(item);
     } catch (error) {
@@ -156,6 +162,9 @@ export function catalogEditor({ save, remove, onSaved, onDeleted }) {
       field('type').value = item?.type || 'visit';
       field('type').disabled = Boolean(item);
       for (const key of textFields) if (item?.[key] != null) field(key).value = item[key];
+      field('photo_url').value = item?.photo?.image_url || '';
+      field('photo_credit').value = item?.photo?.credit || '';
+      field('photo_source').value = item?.photo?.source_url || '';
       if (item?.point) [field('longitude').value, field('latitude').value] = item.point;
       field('outbound').checked = Boolean(item?.turnaround);
       geometry = item?.geometry;

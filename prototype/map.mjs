@@ -35,7 +35,7 @@ export function mapView(coordinates, width, height, close, zoomOffset, zoomCente
   const scale = scaleAt(zoomOffset);
   const origin = [width / 2 - center[0] * scale, height / 2 - center[1] * scale];
   const projectWorld = ([x, y]) => [origin[0] + x * scale, origin[1] + y * scale];
-  return { width, height, scale, scaleAt, origin, projectWorld, project: (coordinate) => projectWorld(worldPoint(coordinate)) };
+  return { width, height, center, scale, scaleAt, origin, projectWorld, project: (coordinate) => projectWorld(worldPoint(coordinate)) };
 }
 
 export function visibleTiles(view, width, height) {
