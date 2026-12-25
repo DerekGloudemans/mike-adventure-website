@@ -2,7 +2,7 @@ import { routeLines, webUrl } from './catalog.mjs';
 import { catalogEditor } from './editor.mjs';
 import { supabaseConfig } from './config.mjs';
 import { supabaseApi } from './supabase.mjs';
-import { mapView, milesBetween, visibleTiles, worldPoint } from './map.mjs';
+import { mapScaleBar, mapView, milesBetween, visibleTiles, worldPoint } from './map.mjs';
 import { createBasemap, syncBasemap } from './basemap.mjs';
 
 const $ = (selector) => document.querySelector(selector);
@@ -13,6 +13,7 @@ const mapViewport = $('.map-viewport');
 const markers = $('#map-overlays');
 const basemap = $('#map-basemap');
 const mapReference = $('#map-reference');
+const scaleBar = $('#map-scale');
 const apiBase = new URL('./api/', location.href);
 const hostedApi = supabaseConfig?.enabled ? supabaseApi(supabaseConfig) : null;
 let items = [];
@@ -360,6 +361,10 @@ function renderMap(visible) {
   map.setAttribute('viewBox', `0 0 ${width} ${height}`);
   const projection = view.project;
   renderBasemap(view);
+  const scale = mapScaleBar(view);
+  scaleBar.firstElementChild.textContent = scale.label;
+  scaleBar.style.setProperty('--scale-width', `${scale.width}px`);
+  scaleBar.hidden = false;
   $('#bonus-legend').hidden = !visible.some(bonusText);
   markers.replaceChildren();
   mapReference.replaceChildren();

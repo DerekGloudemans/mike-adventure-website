@@ -1,3 +1,5 @@
+import { worldLatitude } from './map.mjs';
+
 const vectorSource = 'https://tiles.openfreemap.org/planet';
 
 const style = {
@@ -50,6 +52,5 @@ export async function createBasemap(container, onReady, onUnavailable) {
 
 export function syncBasemap(surface, view) {
   const [x, y] = view.center;
-  const latitude = Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI;
-  surface.jumpTo({ center: [x * 360 - 180, latitude], zoom: Math.log2(view.scale / 512) });
+  surface.jumpTo({ center: [x * 360 - 180, worldLatitude(y)], zoom: Math.log2(view.scale / 512) });
 }

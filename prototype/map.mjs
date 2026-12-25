@@ -1,5 +1,7 @@
 const tilePixels = 256;
 const mercatorLimit = 85.05112878;
+const earthRadiusMiles = 3958.76;
+const feetPerMile = 5280;
 
 export function milesBetween([longitude, latitude], [otherLongitude, otherLatitude]) {
   const radians = Math.PI / 180;
@@ -7,13 +9,30 @@ export function milesBetween([longitude, latitude], [otherLongitude, otherLatitu
   const longitudeDelta = (otherLongitude - longitude) * radians;
   const angle = Math.sin(latitudeDelta / 2) ** 2 +
     Math.cos(latitude * radians) * Math.cos(otherLatitude * radians) * Math.sin(longitudeDelta / 2) ** 2;
-  return 2 * 3958.76 * Math.asin(Math.sqrt(Math.min(1, angle)));
+  return 2 * earthRadiusMiles * Math.asin(Math.sqrt(Math.min(1, angle)));
 }
 
 export function worldPoint([longitude, latitude]) {
   const bounded = Math.max(-mercatorLimit, Math.min(mercatorLimit, latitude));
   const radians = bounded * Math.PI / 180;
   return [(longitude + 180) / 360, (1 - Math.asinh(Math.tan(radians)) / Math.PI) / 2];
+}
+
+export function worldLatitude(y) {
+  return Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI;
+}
+
+export function mapScaleBar(view) {
+  const maxWidth = Math.min(108, view.width / 3);
+  const latitude = worldLatitude(view.center[1]) * Math.PI / 180;
+  const milesPerPixel = 2 * Math.PI * earthRadiusMiles * Math.cos(latitude) / view.scale;
+  const maxMiles = maxWidth * milesPerPixel;
+  const useMiles = maxMiles >= 1;
+  const unitsPerPixel = useMiles ? milesPerPixel : milesPerPixel * feetPerMile;
+  const capacity = maxWidth * unitsPerPixel;
+  const magnitude = 10 ** Math.floor(Math.log10(capacity));
+  const distance = ([5, 2].find((factor) => factor * magnitude <= capacity) ?? 1) * magnitude;
+  return { width: distance / unitsPerPixel, label: `${distance.toLocaleString('en-US')} ${useMiles ? 'mi' : 'ft'}` };
 }
 
 export function mapView(coordinates, width, height, close, zoomOffset, zoomCenter) {

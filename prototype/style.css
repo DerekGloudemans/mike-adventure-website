@@ -130,6 +130,8 @@ h2 { font-size: 2rem; line-height: 1; }
 #map-basemap { pointer-events: none; filter: saturate(.35) sepia(.16); }
 .vector-ready #map-reference { display: none; }
 .map-status { position: absolute; bottom: .45rem; left: .45rem; right: .45rem; width: fit-content; padding: .3rem .55rem; border-radius: 5px; background: var(--paper); font-size: .78rem; color: var(--muted); pointer-events: none; }
+#map-scale { position: absolute; right: .5rem; bottom: .5rem; display: grid; justify-items: center; gap: .15rem; padding: .2rem .35rem .3rem; border-radius: 4px; color: var(--ink); background: var(--paper); font-size: .72rem; line-height: 1; white-space: nowrap; pointer-events: none; }
+#map-scale::after { content: ''; box-sizing: border-box; width: var(--scale-width); height: .33rem; border: 1px solid currentColor; border-top: 0; }
 #map .city { font: 13px "Segoe UI", sans-serif; fill: #435d54; paint-order: stroke; stroke: #e8f0eb; stroke-width: 3px; pointer-events: none; }
 #map [role=button] { cursor: pointer; }
 .base-marker { pointer-events: none; color: #653c2b; }
