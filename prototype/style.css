@@ -132,6 +132,11 @@ h2 { font-size: 2rem; line-height: 1; }
 .map-status { position: absolute; bottom: .45rem; left: .45rem; right: .45rem; width: fit-content; padding: .3rem .55rem; border-radius: 5px; background: var(--paper); font-size: .78rem; color: var(--muted); pointer-events: none; }
 #map .city { font: 13px "Segoe UI", sans-serif; fill: #435d54; paint-order: stroke; stroke: #e8f0eb; stroke-width: 3px; pointer-events: none; }
 #map [role=button] { cursor: pointer; }
+.base-marker { pointer-events: none; color: #653c2b; }
+.base-marker circle { fill: #fff9ef; stroke: currentColor; stroke-width: 2; }
+.base-marker path { fill: currentColor; stroke: currentColor; stroke-linejoin: round; }
+.base-marker text { font: 700 12px "Segoe UI", sans-serif; fill: currentColor; paint-order: stroke; stroke: #fff9ef; stroke-width: 3px; }
+#show-base { padding: .2rem .4rem; white-space: nowrap; color: #653c2b; }
 .detail > * + * { margin-top: .65rem; }
 .detail h2 { font-size: clamp(1.85rem, 2.6vw, 2.75rem); overflow-wrap: anywhere; }
 .detail p { overflow-wrap: anywhere; }

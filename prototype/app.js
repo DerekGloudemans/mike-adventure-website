@@ -2,7 +2,7 @@ import { routeLines, webUrl } from './catalog.mjs';
 import { catalogEditor } from './editor.mjs';
 import { supabaseConfig } from './config.mjs';
 import { supabaseApi } from './supabase.mjs';
-import { mapView, milesBetween, visibleTiles } from './map.mjs';
+import { mapView, milesBetween, visibleTiles, worldPoint } from './map.mjs';
 import { createBasemap, syncBasemap } from './basemap.mjs';
 
 const $ = (selector) => document.querySelector(selector);
@@ -269,7 +269,7 @@ function renderList(visible) {
     }
     if (badges.childElementCount) button.append(badges);
     button.addEventListener('click', () => {
-      select(item);
+      select(item, window.matchMedia('(max-width: 959px)').matches);
       document.querySelector(`[data-item="${item.id}"]`)?.focus({ preventScroll: true });
     });
     row.append(button);
@@ -423,6 +423,13 @@ function renderMap(visible) {
     });
     markers.append(group);
   }
+  const [baseX, baseY] = projection(gemelloPark);
+  if (baseX >= -12 && baseX <= width + 12 && baseY >= -12 && baseY <= height + 12) {
+    const base = svg('g', { transform: `translate(${baseX} ${baseY})`, class: 'base-marker', 'aria-hidden': 'true' });
+    base.append(svg('title', {}, 'Gemello Park · Base'), svg('circle', { r: 9 }),
+      svg('path', { d: 'M -3 4 V -4 H 4 L 2 -1 H -3' }), svg('text', { x: 13, y: -10 }, 'Gemello Park'));
+    markers.append(base);
+  }
   $('#reset-map').hidden = !focused && zoomOffset === 0 && !zoomCenter;
   $('#zoom-out').disabled = zoomOffset <= minimumZoomOffset || view.scaleAt(zoomOffset - 1) === view.scale;
   $('#zoom-in').disabled = zoomOffset >= maximumZoomOffset || view.scaleAt(zoomOffset + 1) === view.scale;
@@ -449,7 +456,8 @@ function renderDetail() {
   }
   if (webUrl(item.photo?.image_url)) {
     const photo = el('img');
-    photo.alt = `Photo of the ${item.name} area`;
+    photo.alt = item.photo.credit?.startsWith('Illustrative photo')
+      ? `Illustrative photo for ${item.name}` : `Photo of the ${item.name} area`;
     photo.loading = 'lazy';
     photo.addEventListener('error', () => { photo.hidden = true; });
     photo.src = item.photo.image_url;
@@ -473,6 +481,12 @@ function renderDetail() {
     panel.append(downloads);
   }
   if (webUrl(item.information_url)) panel.append(link(visit ? 'Visit website' : 'Route information', item.information_url));
+  if (item.id === 'cuesta-park-destination') {
+    const picnic = el('p');
+    picnic.append(link('Picnic table photos', 'https://www.wisdomportal.com/CuestaPark2016/CuestaPark2016.html'),
+      document.createTextNode(' · '), link('Group picnic area photo', 'https://www.bahl.com/Pages/Real_Estate/Sold/2132_Garden_Terrace/Cuesta_Park/group_pincin.html'));
+    panel.append(picnic);
+  }
   const zoom = el('button', 'Focus on map');
   zoom.type = 'button';
   zoom.addEventListener('click', () => {
@@ -578,6 +592,12 @@ $('#reset-map').addEventListener('click', () => {
   resetZoom();
   renderMap(visibleItems());
 });
+$('#show-base').addEventListener('click', () => {
+  focused = false;
+  zoomOffset = 2;
+  zoomCenter = worldPoint(gemelloPark);
+  renderMap(visibleItems());
+});
 function changeZoom(delta, anchor) {
   const next = Math.max(minimumZoomOffset, Math.min(maximumZoomOffset, zoomOffset + delta));
   if (!mapFrame || next === zoomOffset) return;
@@ -594,15 +614,51 @@ function changeZoom(delta, anchor) {
 $('#zoom-out').addEventListener('click', () => changeZoom(-1));
 $('#zoom-in').addEventListener('click', () => changeZoom(1));
 
+const pointers = new Map();
 let drag;
+let pinch;
 let ignoreMapClick = false;
+function pinchPosition() {
+  const [first, second] = Array.from(pointers.values());
+  const bounds = map.getBoundingClientRect();
+  return {
+    midpoint: [(first.x + second.x) / 2 - bounds.left, (first.y + second.y) / 2 - bounds.top],
+    distance: Math.max(1, Math.hypot(first.x - second.x, first.y - second.y)),
+  };
+}
+
 map.addEventListener('pointerdown', (event) => {
-  if (!event.isPrimary || event.button !== 0 || !mapFrame) return;
-  ignoreMapClick = false;
-  drag = { id: event.pointerId, x: event.clientX, y: event.clientY,
-    center: mapFrame.center, scale: mapFrame.scale, moved: false };
+  if (event.button !== 0 || !mapFrame || pointers.size === 2 || (pointers.size && event.pointerType !== 'touch')) return;
+  const position = { x: event.clientX, y: event.clientY };
+  pointers.set(event.pointerId, position);
+  if (pointers.size === 1) {
+    ignoreMapClick = false;
+    drag = { id: event.pointerId, ...position, center: mapFrame.center, scale: mapFrame.scale, moved: false };
+    return;
+  }
+
+  const { midpoint, distance } = pinchPosition();
+  const { origin, scale } = mapFrame;
+  const anchor = midpoint.map((pixel, axis) => (pixel - origin[axis]) / scale);
+  pinch = { distance, offset: zoomOffset, anchor };
+  drag = undefined;
+  ignoreMapClick = true;
+  for (const id of pointers.keys()) map.setPointerCapture(id);
 });
 map.addEventListener('pointermove', (event) => {
+  if (!pointers.has(event.pointerId)) return;
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (pinch) {
+    const { midpoint, distance } = pinchPosition();
+    const { width, height, scaleAt } = mapFrame;
+    zoomOffset = Math.max(minimumZoomOffset, Math.min(maximumZoomOffset,
+      pinch.offset + Math.log2(distance / pinch.distance)));
+    const scale = scaleAt(zoomOffset);
+    zoomCenter = pinch.anchor.map((value, axis) => Math.max(0, Math.min(1,
+      value + ((axis === 0 ? width : height) / 2 - midpoint[axis]) / scale)));
+    renderMap(visibleItems());
+    return;
+  }
   if (!drag || drag.id !== event.pointerId) return;
   const dx = event.clientX - drag.x;
   const dy = event.clientY - drag.y;
@@ -618,8 +674,10 @@ map.addEventListener('pointermove', (event) => {
   renderMap(visibleItems());
 });
 function endDrag(event) {
-  if (drag?.id !== event.pointerId) return;
-  drag = undefined;
+  if (!pointers.delete(event.pointerId)) return;
+  pinch = undefined;
+  const remaining = pointers.entries().next().value;
+  drag = remaining ? { id: remaining[0], ...remaining[1], center: mapFrame.center, scale: mapFrame.scale, moved: true } : undefined;
   map.classList.remove('dragging');
 }
 window.addEventListener('pointerup', endDrag);

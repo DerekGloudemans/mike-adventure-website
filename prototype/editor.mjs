@@ -58,7 +58,6 @@ export function catalogEditor({ save, remove, onSaved, onDeleted }) {
     route.hidden = route.disabled = isVisit;
     field('latitude').required = field('longitude').required = isVisit;
     field('gpx').required = !isVisit && !geometry;
-    field('photo_url').required = !isVisit;
   }
 
   function showTrack() {
@@ -161,6 +160,7 @@ export function catalogEditor({ save, remove, onSaved, onDeleted }) {
       form.reset();
       field('type').value = item?.type || 'visit';
       field('type').disabled = Boolean(item);
+      if (!item) field('bonus_task').value = 'Send a picture from this excursion!';
       for (const key of textFields) if (item?.[key] != null) field(key).value = item[key];
       field('photo_url').value = item?.photo?.image_url || '';
       field('photo_credit').value = item?.photo?.credit || '';

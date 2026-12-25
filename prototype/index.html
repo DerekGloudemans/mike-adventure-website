@@ -76,6 +76,7 @@
           <p id="basemap-status" class="map-status" role="status" hidden></p>
         </div>
         <footer class="map-footer">
+          <button id="show-base" type="button"><span aria-hidden="true">⚑</span> Gemello Park base</button>
           <span><i class="visit-key"></i> Destination</span>
           <span><i class="route-key easy-key"></i><i class="route-key moderate-key"></i><i class="route-key hard-key"></i> Runs · easy to hard</span>
           <span><i class="end-key"></i> Run end or turnaround</span>
@@ -117,6 +118,9 @@
         <label>Category<input name="category" maxlength="80"></label>
         <label>Website<input name="information_url" type="url" maxlength="2000"></label>
         <label class="wide">Bonus task<textarea name="bonus_task" rows="2" maxlength="1000"></textarea></label>
+        <label class="wide">Photo URL<input name="photo_url" type="url" maxlength="2000" required></label>
+        <label>Photo credit<input name="photo_credit" maxlength="240"></label>
+        <label>Photo source page<input name="photo_source" type="url" maxlength="2000"></label>
         <fieldset id="visit-fields" class="wide editor-fields">
           <legend>Destination location</legend>
           <label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any"></label>
@@ -126,9 +130,6 @@
           <legend>Run details</legend>
           <label class="wide">GPX file<input name="gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml"></label>
           <p class="wide muted" id="track-summary" role="status"></p>
-          <label class="wide">Photo URL<input name="photo_url" type="url" maxlength="2000"></label>
-          <label>Photo credit<input name="photo_credit" maxlength="240"></label>
-          <label>Photo source page<input name="photo_source" type="url" maxlength="2000"></label>
           <label class="wide"><input name="outbound" type="checkbox"> GPX shows the outbound leg only. Finish at the start.</label>
           <label>Track status<select name="geometry_status"><option value="provisional">Provisional</option><option value="verified">Verified</option></select></label>
           <label>Suggested distance<input name="suggested_distance" maxlength="100"></label>
