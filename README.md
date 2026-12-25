@@ -58,7 +58,7 @@ See the [catalog and progress data model](DATA-MODEL.md) for the Supabase fields
 ### Send completion messages to Slack
 
 1. Enable **Incoming Webhooks** in your Slack app. Choose **Add New Webhook to Workspace**, select the destination channel, and approve access. [Slack incoming webhook setup](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)
-2. In the Supabase Vault dashboard, create a secret named `adventure_slack_webhook_url` and paste the webhook URL as its value. Treat the URL like a password. To change channels, create a webhook for the new channel and replace the secret value. [Supabase Vault](https://supabase.com/docs/guides/database/vault)
+2. In Supabase Vault, store the production webhook URL as `adventure_slack_main_webhook_url`. The live site uses the webhook for `#main`. To change channels in the future, create a webhook for the new channel and update this secret. [Supabase Vault](https://supabase.com/docs/guides/database/vault)
 3. In the hosted map, check a previously unchecked task and choose **Save progress**. Slack receives one message per newly checked box, with the item name and any notes saved with it. Bonus messages include the challenge text when one is set. Editing notes alone or clearing a box creates no message.
 
 Supabase queues delivery after a successful save. Progress still saves when Slack is unconfigured or unavailable. `adventure_private.completion_events.slack_request_id` identifies the request in `net._http_response` during its retention window. Failed Slack requests currently require manual follow-up. [Supabase pg_net](https://supabase.com/docs/guides/database/extensions/pg_net)

@@ -20,5 +20,5 @@
 ## 4. Add notifications and refine the site
 
 - [x] **Connect Slack in the development channel.** Verified that a destination visit and its bonus challenge each triggered a message with the saved editor note. An unchanged save produced no additional message. Verified the run format in Supabase.
-- [x] **Schedule Slack’s launch channel.** The existing webhook handles events before 9:30 a.m. Eastern on December 25, 2026. Events at or after the cutoff use the separate `#main` webhook in Supabase Vault.
+- [x] **Activate Slack’s launch channel.** New completion events use the `#main` webhook in Supabase Vault. The test webhook is available for future development.
 - [ ] **Update the site style.** Choose a visual direction for the landing page and dashboard. Apply it to the map, list, and item details, then check that navigation, markers, and progress states are easy to use on desktop and mobile.
