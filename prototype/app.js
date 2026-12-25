@@ -114,15 +114,7 @@ $('#logout').addEventListener('click', async (event) => {
 
 const modeDialog = $('#mode-dialog');
 const modeSlider = $('#mode-slider');
-const modeStatus = $('#mode-status');
-const modeStatements = [
-  'I am sure that I am not Mike',
-  'I am not sure that I am not Mike',
-  "Honestly, I'm pretty confused about who I am",
-  "I know who I am, but I don't know who Mike is.",
-  'I feel pretty Mike-like.',
-  'I am definitely Mike',
-];
+const modeOptions = $('#mode-options').children;
 
 function updateMode() {
   $('#role').textContent = editing ? 'Editing enabled' : 'Viewing';
@@ -130,10 +122,10 @@ function updateMode() {
 }
 
 function updateModeStatement() {
-  const value = Number(modeSlider.value);
-  const statement = modeStatements[value];
-  modeStatus.textContent = statement;
-  modeSlider.setAttribute('aria-valuetext', statement);
+  const selectedOption = modeOptions[modeSlider.value];
+  modeDialog.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  selectedOption.setAttribute('aria-current', 'true');
+  modeSlider.setAttribute('aria-valuetext', selectedOption.textContent);
 }
 
 function openModeDialog() {

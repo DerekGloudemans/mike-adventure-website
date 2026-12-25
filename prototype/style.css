@@ -89,10 +89,12 @@ h2 { font: 500 1.8rem/1.1 Georgia, serif; }
 select { font: inherit; color: inherit; background: #fff; border: 1px solid #bbccc0; border-radius: 8px; padding: .5rem; width: 100%; }
 #catalog-editor, #mode-dialog { color: inherit; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; width: min(620px, calc(100% - 1.5rem)); max-height: 92vh; padding: 1.2rem; }
 #catalog-editor::backdrop, #mode-dialog::backdrop { background: #152d2980; }
-#mode-dialog { max-width: 360px; }
+#mode-dialog { max-width: 460px; }
 .mode-labels { display: flex; justify-content: space-between; margin-top: 1rem; font-weight: 600; }
 #mode-slider { accent-color: var(--green); padding: 0; }
-#mode-status { min-height: 2.8em; margin: .5rem 0; font-weight: 600; }
+#mode-options { margin: .7rem 0; padding-inline-start: 1.8rem; }
+#mode-options li { padding: .3rem .45rem; border-radius: 6px; }
+#mode-options [aria-current="true"] { background: #e6efe7; font-weight: 700; }
 .editor-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem .8rem; margin-top: .55rem; }
 .wide { grid-column: 1 / -1; }
 .editor-fields fieldset { border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
