@@ -9,6 +9,8 @@
   --accent: #e8ed93;
   --green: #195944;
   --visit: #a24828;
+  --completed: #2949ae;
+  --completed-tint: #e1e9ff;
   font: 16px/1.45 var(--body-font);
   color: var(--ink);
   background: var(--canvas);
@@ -97,9 +99,11 @@ h2 { font-size: 2rem; line-height: 1; }
 #items button:focus-visible { outline-offset: -3px; }
 #items small { display: block; margin-top: .25rem; color: var(--muted); font-size: .78rem; font-weight: 500; }
 #items button[aria-current=true] { box-shadow: inset 3px 0 var(--ink); background: var(--accent); }
+#items button.item-completed { background: var(--completed-tint); color: var(--completed); }
+#items button.item-completed[aria-current=true] { box-shadow: inset 3px 0 var(--completed); }
 .item-progress { display: flex; flex-wrap: wrap; gap: .2rem .35rem; margin-top: .25rem; }
 .progress-badge { display: inline-flex; align-items: center; gap: .28rem; border-radius: 5px; padding: .12rem .35rem; font-size: .72rem; font-weight: 700; }
-.progress-badge.completed { background: #d9ecde; color: #184d36; }
+.progress-badge.completed { background: var(--completed); color: #fff; }
 .progress-badge.bonus { background: #faedc8; color: #663e06; }
 .map-header, .map-footer { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; padding: .7rem .85rem; }
 .map-header { justify-content: space-between; }
@@ -115,7 +119,7 @@ h2 { font-size: 2rem; line-height: 1; }
 .map-footer .hard-key { width: .72rem; height: .72rem; }
 .end-key { border: 2px solid var(--green); border-radius: 50%; }
 .map-footer :is(.completion-key, .bonus-key) { width: auto; height: auto; line-height: 1; font-style: normal; font-size: .91rem; font-weight: 800; }
-.completion-key { color: var(--green); }
+.completion-key { color: var(--completed); }
 .bonus-key { color: #77500a; }
 .map-viewport { position: relative; isolation: isolate; width: 100%; min-width: 0; aspect-ratio: 7 / 5; min-height: 240px; background: #e8ebdc; }
 #vector-basemap, #map { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -136,6 +140,9 @@ h2 { font-size: 2rem; line-height: 1; }
 .detail form { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .8rem; }
 .detail form label { display: block; margin: .35rem 0; }
 .detail form textarea { display: block; margin-bottom: .55rem; }
+.detail .progress-completed { accent-color: var(--completed); }
+.detail .progress-bonus { accent-color: #77500a; }
+.bonus-prompt { margin-top: .65rem; font-weight: 600; overflow-wrap: anywhere; }
 .detail .preview { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .55rem; padding: .55rem; background: #e6efe7; border-radius: 6px; font-size: .83rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 select { padding: .5rem; width: 100%; }

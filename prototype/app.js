@@ -237,14 +237,18 @@ function select(item, zoom = false) {
   render();
 }
 
+const bonusText = (item) => item.bonus_task?.trim() || '';
+const completedBonus = (item) => Boolean(bonusText(item) && item.progress.bonus);
+
 function renderList(visible) {
   const rows = visible.map((item) => {
     const row = el('li');
     const button = el('button', item.name);
     button.type = 'button';
     button.dataset.item = item.id;
+    button.classList.toggle('item-completed', item.progress.completed);
     if (item === selected) button.setAttribute('aria-current', 'true');
-    const label = item.type === 'visit' ? 'Visit' : 'Run';
+    const label = item.type === 'visit' ? 'Destination' : 'Run';
     const status = item.status === 'published' ? '' : ` · ${item.status === 'draft' ? 'Draft' : 'Archived'}`;
     const runInfo = item.type === 'route' ? [
       routeSort.value === 'nearby' ? `${milesFromGemello(item).toFixed(1)} mi from Gemello Park` : item.suggested_distance,
@@ -254,7 +258,7 @@ function renderList(visible) {
     const badges = el('span', '', 'item-progress');
     for (const [complete, kind, symbol, text] of [
       [item.progress.completed, 'completed', '✓', 'Completed'],
-      [item.progress.bonus, 'bonus', '★', 'Bonus completed'],
+      [completedBonus(item), 'bonus', '★', 'Bonus completed'],
     ]) {
       if (!complete) continue;
       const badge = el('span', '', `progress-badge ${kind}`);
@@ -294,7 +298,7 @@ function updateBasemapStatus() {
   const loaded = states.filter((state) => state === 'loaded').length;
   const failed = states.filter((state) => state === 'failed').length;
   const status = $('#basemap-status');
-  const message = !states.length || failed === states.length ? 'Basemap unavailable. Run and visit overlays are still visible.'
+  const message = !states.length || failed === states.length ? 'Basemap unavailable. Run and destination overlays are still visible.'
     : failed && failed + loaded === states.length ? 'Some basemap tiles are unavailable.' : '';
   status.hidden = !message;
   status.textContent = message;
@@ -356,12 +360,14 @@ function renderMap(visible) {
   map.setAttribute('viewBox', `0 0 ${width} ${height}`);
   const projection = view.project;
   renderBasemap(view);
+  $('#bonus-legend').hidden = !visible.some(bonusText);
   markers.replaceChildren();
   mapReference.replaceChildren();
   for (const [name, lon, latitude] of cities) {
     const [x, y] = projection([lon, latitude]);
     mapReference.append(svg('text', { x, y, class: 'city' }, name));
   }
+  const routeStroke = selected?.progress.completed ? 'var(--completed)' : 'var(--green)';
   for (const line of lines) {
     const attributes = {
       points: line.map(projection).join(' '), fill: 'none', 'vector-effect': 'non-scaling-stroke',
@@ -369,12 +375,12 @@ function renderMap(visible) {
     };
     markers.append(
       svg('polyline', { ...attributes, stroke: 'white', 'stroke-width': 6 }),
-      svg('polyline', { ...attributes, class: 'route-line', stroke: '#195944', 'stroke-width': 3 }),
+      svg('polyline', { ...attributes, class: 'route-line', stroke: routeStroke, 'stroke-width': 3 }),
     );
   }
   if (lines.length && !isLoop(selected)) {
     const [x, y] = projection(selected.turnaround || selected.end);
-    const finish = svg('circle', { cx: x, cy: y, r: 6, fill: '#fff', stroke: '#195944', 'stroke-width': 2, class: 'route-end' });
+    const finish = svg('circle', { cx: x, cy: y, r: 6, fill: '#fff', stroke: routeStroke, 'stroke-width': 2, class: 'route-end' });
     finish.append(svg('title', {}, selected.turnaround ? 'Turnaround' : 'Finish'));
     markers.append(finish);
   }
@@ -382,12 +388,13 @@ function renderMap(visible) {
   for (const item of mapped) {
     const [x, y] = projection(point(item));
     if (x < -20 || x > width + 20 || y < -20 || y > height + 20) continue;
-    const fill = item.type === 'visit' ? '#a24828' : '#195944';
+    const fill = item.progress.completed ? 'var(--completed)' : item.type === 'visit' ? 'var(--visit)' : 'var(--green)';
     const difficulty = sortMetrics.difficulty(item);
     const radius = item.type === 'visit' ? 7 : [5, 7, 9][difficulty] ?? 7;
     const group = svg('g', { transform: `translate(${x} ${y})`, role: 'button', tabindex: 0,
       'aria-label': item.name, 'data-item-id': item.id });
-    const progress = [item.progress.completed && 'Completed', item.progress.bonus && 'Bonus completed'].filter(Boolean);
+    const bonusDone = completedBonus(item);
+    const progress = [item.progress.completed && 'Completed', bonusDone && 'Bonus completed'].filter(Boolean);
     const description = [item.difficulty, ...progress].filter(Boolean);
     if (description.length) group.setAttribute('aria-description', description.join('. '));
     group.append(svg('title', {}, [item.name, ...description].join(' · ')), svg('circle', { r: 13, fill: 'transparent' }));
@@ -400,7 +407,7 @@ function renderMap(visible) {
       class: 'marker-completed', d: 'M -4 0 L -1 3 L 4 -3', fill: 'none', stroke: 'white',
       'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
     }));
-    if (item.progress.bonus) group.append(svg('path', {
+    if (bonusDone) group.append(svg('path', {
       class: 'marker-bonus', d: 'M 0 -7 L 2.1 -2.6 L 7 -2.2 L 3.4 1 L 4.5 6 L 0 3.4 L -4.5 6 L -3.4 1 L -7 -2.2 L -2.1 -2.6 Z',
       transform: `translate(${radius + 4} ${-radius - 3})`, fill: '#8b5407', stroke: 'white', 'stroke-width': 1.3,
       'stroke-linejoin': 'round', 'aria-hidden': 'true',
@@ -430,7 +437,7 @@ function renderDetail() {
   }
   const item = selected;
   const visit = item.type === 'visit';
-  panel.append(el('p', [visit ? 'Visit' : 'Run', item.status === 'published' ? '' : item.status].filter(Boolean).join(' · '), 'eyebrow'),
+  panel.append(el('p', [visit ? 'Destination' : 'Run', item.status === 'published' ? '' : item.status].filter(Boolean).join(' · '), 'eyebrow'),
     el('h2', item.name), el('p', item.description));
   if (!visit && item.category === classicsCategory) panel.append(el('p', classicsCategory, 'eyebrow'));
   if (editing) {
@@ -479,18 +486,23 @@ function renderDetail() {
 
 function progressForm(item) {
   const form = el('form');
-  const fields = {};
-  for (const [key, label] of [['completed', 'Completed'], ['bonus', 'Bonus task completed']]) {
+  function addCheckbox(key, label) {
     const row = el('label');
-    const checkbox = el('input');
+    const checkbox = el('input', '', `progress-${key}`);
     checkbox.type = 'checkbox';
     checkbox.checked = item.progress[key];
     checkbox.disabled = !editing;
     row.append(checkbox, ` ${label}`);
-    fields[key] = checkbox;
     form.append(row);
+    return checkbox;
   }
-  if (item.bonus_task) form.append(el('small', item.bonus_task, 'muted'));
+  const completed = addCheckbox('completed', 'Completed');
+  const prompt = bonusText(item);
+  let bonus;
+  if (prompt) {
+    form.append(el('p', `BONUS: ${prompt}`, 'bonus-prompt'));
+    bonus = addCheckbox('bonus', 'Bonus task completed');
+  }
   if (!editing) {
     if (item.progress.notes) form.append(el('p', item.progress.notes, 'preview'));
     return form;
@@ -511,11 +523,11 @@ function progressForm(item) {
     save.disabled = true;
     feedback.textContent = 'Saving…';
     preview.replaceChildren();
-    const controls = [fields.completed, fields.bonus, notes];
+    const controls = [completed, bonus, notes].filter(Boolean);
     controls.forEach((control) => { control.disabled = true; });
     try {
       const result = await api('progress', {
-        id: item.id, completed: fields.completed.checked, bonus: fields.bonus.checked, notes: notes.value,
+        id: item.id, completed: completed.checked, bonus: bonus?.checked ?? item.progress.bonus, notes: notes.value,
       });
       item.progress = result.progress;
       notes.value = item.progress.notes;

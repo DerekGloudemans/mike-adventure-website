@@ -37,11 +37,11 @@
       </div>
     </header>
     <div class="workspace">
-      <aside class="catalog" aria-label="Places and routes">
-        <h2>Places &amp; routes</h2>
+      <aside class="catalog" aria-label="Destinations and runs">
+        <h2>Destinations &amp; runs</h2>
         <div class="filters" aria-label="Filter by type">
           <button type="button" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" data-filter="visit" aria-pressed="false">Visits</button>
+          <button type="button" data-filter="visit" aria-pressed="false">Destinations</button>
           <button type="button" data-filter="route" aria-pressed="false">Runs</button>
           <button class="classics-filter" type="button" data-filter="classics" aria-pressed="false">Mountain View Classics</button>
         </div>
@@ -68,7 +68,7 @@
         </div>
         <div class="map-viewport">
           <div id="vector-basemap" aria-hidden="true"></div>
-          <svg id="map" viewBox="0 0 700 510" role="group" aria-label="Geographic overview of visits and runs">
+          <svg id="map" viewBox="0 0 700 510" role="group" aria-label="Geographic overview of destinations and runs">
             <g id="map-reference" aria-hidden="true"></g>
             <g id="map-basemap" aria-hidden="true"></g>
             <g id="map-overlays"></g>
@@ -76,11 +76,11 @@
           <p id="basemap-status" class="map-status" role="status" hidden></p>
         </div>
         <footer class="map-footer">
-          <span><i class="visit-key"></i> Visit</span>
+          <span><i class="visit-key"></i> Destination</span>
           <span><i class="route-key easy-key"></i><i class="route-key moderate-key"></i><i class="route-key hard-key"></i> Runs · easy to hard</span>
           <span><i class="end-key"></i> Run end or turnaround</span>
           <span><i class="completion-key" aria-hidden="true">✓</i> Completed</span>
-          <span><i class="bonus-key" aria-hidden="true">★</i> Bonus completed</span>
+          <span id="bonus-legend" hidden><i class="bonus-key" aria-hidden="true">★</i> Bonus completed</span>
           <span class="map-credit"><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></span>
         </footer>
       </section>
@@ -110,7 +110,7 @@
     <form id="item-form">
       <h2 id="editor-title">Add item</h2>
       <div class="editor-fields">
-        <label>Item type<select name="type"><option value="visit">Visit</option><option value="route">Run</option></select></label>
+        <label>Item type<select name="type"><option value="visit">Destination</option><option value="route">Run</option></select></label>
         <label>Publication status<select name="status"><option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select></label>
         <label class="wide">Name<input name="name" required maxlength="160"></label>
         <label class="wide">Description<textarea name="description" rows="2" maxlength="4000"></textarea></label>
@@ -118,7 +118,7 @@
         <label>Website<input name="information_url" type="url" maxlength="2000"></label>
         <label class="wide">Bonus task<textarea name="bonus_task" rows="2" maxlength="1000"></textarea></label>
         <fieldset id="visit-fields" class="wide editor-fields">
-          <legend>Visit location</legend>
+          <legend>Destination location</legend>
           <label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any"></label>
           <label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any"></label>
         </fieldset>

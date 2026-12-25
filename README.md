@@ -14,6 +14,8 @@ The server listens on this computer's loopback interface. In SQLite demo mode, i
 
 An editor can set main and bonus completion independently and save optional notes. A viewer sees the saved values on the next load. Saving a newly checked main or bonus task creates a local notification event and shows its Slack message preview. Notes are visible to viewers and are included in any event created by that save.
 
+To define a bonus, choose **Mike**, select the destination or run, and open **Edit item**. Fill in **Bonus task** and choose **Save item**. Leave it blank for items without a bonus.
+
 A checkmark marks completion and a star marks bonus completion on both the list and map. On desktop the list and details scroll within their panels, and the mouse wheel zooms over the map. On phones the page stacks vertically, with **+** and **−** controls for map zoom.
 
 Choose **Mountain View Classics** for the local loops. Runs can be sorted by their listed distance, difficulty, or straight-line distance from Gemello Park to the route start. A listed distance range sorts by its midpoint. When no distance is listed, sorting uses the mapped track length. The Classics are provisional alignments traced from [OpenStreetMap paths](https://www.openstreetmap.org/copyright).
