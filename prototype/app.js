@@ -114,38 +114,48 @@ $('#logout').addEventListener('click', async (event) => {
 
 const modeDialog = $('#mode-dialog');
 const modeSlider = $('#mode-slider');
-const modeContinue = $('#mode-continue');
+const modeStatus = $('#mode-status');
+const modeStatements = [
+  'I am sure that I am not Mike',
+  'I am not sure that I am not Mike',
+  "Honestly, I'm pretty confused about who I am",
+  "I know who I am, but I don't know who Mike is.",
+  'I feel pretty Mike-like.',
+  'I am definitely Mike',
+];
 
 function updateMode() {
   $('#role').textContent = editing ? 'Editing enabled' : 'Viewing';
   $('#add-item').hidden = !editing;
 }
 
-function applyMode() {
+function updateModeStatement() {
   const value = Number(modeSlider.value);
-  editing = value === 1;
-  const choice = value === 0 ? 'No mode selected' : editing ? 'mike' : 'not mike';
-  modeSlider.setAttribute('aria-valuetext', choice);
-  $('#mode-status').textContent = value === 0 ? 'Slide left or right to choose.'
-    : editing ? 'Editing is enabled.' : 'Editing is disabled.';
-  modeContinue.disabled = value === 0;
-  updateMode();
-  focused = false;
-  resetZoom();
-  render();
+  const statement = modeStatements[value];
+  modeStatus.textContent = statement;
+  modeSlider.setAttribute('aria-valuetext', statement);
 }
 
 function openModeDialog() {
-  modeSlider.value = '0';
-  applyMode();
+  modeSlider.value = modeSlider.defaultValue;
+  updateModeStatement();
   modeDialog.showModal();
   modeSlider.focus();
 }
 
-modeSlider.addEventListener('input', applyMode);
-modeDialog.addEventListener('cancel', (event) => {
-  if (modeContinue.disabled) event.preventDefault();
+modeSlider.addEventListener('input', () => {
+  updateModeStatement();
+  if (modeSlider.value !== modeSlider.min && modeSlider.value !== modeSlider.max) return;
+
+  editing = modeSlider.value === modeSlider.max;
+  updateMode();
+  focused = false;
+  resetZoom();
+  render();
+  modeDialog.close();
+  $('#change-mode').focus();
 });
+modeDialog.addEventListener('cancel', (event) => event.preventDefault());
 $('#change-mode').addEventListener('click', openModeDialog);
 
 function visibleItems() {

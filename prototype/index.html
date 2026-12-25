@@ -68,14 +68,16 @@
     </div>
   </main>
   <dialog id="mode-dialog" aria-labelledby="mode-title">
-    <form method="dialog">
-      <h2 id="mode-title">Choose a mode</h2>
-      <div class="mode-labels" aria-hidden="true"><span>not mike</span><span>mike</span></div>
-      <input id="mode-slider" type="range" min="-1" max="1" step="1" value="0"
-        aria-label="Access mode. Left is not mike. Right is mike." aria-valuetext="No mode selected">
-      <p id="mode-status" role="status" class="feedback">Slide left or right to choose.</p>
-      <button id="mode-continue" type="submit" class="primary" disabled>Continue</button>
-    </form>
+    <h2 id="mode-title">Choose a mode</h2>
+    <div class="mode-labels" aria-hidden="true"><span>Viewing</span><span>Editing</span></div>
+    <input id="mode-slider" type="range" min="0" max="5" step="1" value="3" list="mode-stops"
+      aria-label="Access mode" aria-describedby="mode-instructions">
+    <datalist id="mode-stops">
+      <option value="0"></option><option value="1"></option><option value="2"></option>
+      <option value="3"></option><option value="4"></option><option value="5"></option>
+    </datalist>
+    <p id="mode-status"></p>
+    <p id="mode-instructions" class="muted">Move all the way left to view or all the way right to edit.</p>
   </dialog>
   <dialog id="catalog-editor" aria-labelledby="editor-title">
     <form id="item-form">

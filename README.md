@@ -8,7 +8,7 @@ From PowerShell in this directory, start the local server.
 powershell -NoProfile -ExecutionPolicy Bypass -File .\start-prototype.ps1
 ```
 
-Open [the prototype](http://127.0.0.1:8765/). Use the project's shared site password if this machine is connected to Supabase. The standalone SQLite demo uses `local-demo`. Move the centered slider left to **not mike** for browsing or right to **mike** for editing. Use **Change mode** to switch on the page. The launcher uses Node.js 24 or later when installed, with this machine's VS Code runtime as a fallback. Stop the server with Ctrl+C in its terminal.
+Open [the prototype](http://127.0.0.1:8765/). Use the project's shared site password if this machine is connected to Supabase. The standalone SQLite demo uses `local-demo`. Move the six-option slider all the way left to browse or all the way right to edit. Either endpoint applies the choice immediately. Use **Change mode** to switch on the page. The launcher uses Node.js 24 or later when installed, with this machine's VS Code runtime as a fallback. Stop the server with Ctrl+C in its terminal.
 
 The server listens on this computer's loopback interface. In SQLite demo mode, it stores progress in `.local/progress.sqlite` and issues fresh sessions after a restart. The two sample visits are in `prototype/visits.json`. The 20 imported runs use the provisional GeoJSON from `existing-data.json`. The map loads OpenStreetMap tiles and places the run and visit overlays in Web Mercator. Use **Focus on map** for a route close-up and **Show all** to restore the overview. Route photos still use their external links. [OpenStreetMap tile service](https://operations.osmfoundation.org/policies/tiles/)
 
@@ -22,7 +22,7 @@ Use **Add item** to add a visit by coordinates or a run from a GPX track or rout
 
 GitHub Pages will serve the landing page and frontend. Supabase will hold the visit and route catalog, images that need access controls, shared progress, and completion events. Keep protected data behind Supabase even if the repository is private, because a standard GitHub Pages site serves its published assets publicly. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
 
-The static site uses one Supabase publishable key and calls the `adventure_site` database function. The function checks the shared site password, then requires a session for catalog reads and writes. Everyone with the password can choose **mike** and edit. The slider controls the page's editing mode. [Supabase database functions](https://supabase.com/docs/guides/database/functions)
+The static site uses one Supabase publishable key and calls the `adventure_site` database function. The function checks the shared site password, then requires a session for catalog reads and writes. Everyone with the password can choose **I am definitely Mike** to edit. The slider controls the page's editing mode. [Supabase database functions](https://supabase.com/docs/guides/database/functions)
 
 See the [catalog and progress data model](DATA-MODEL.md) for the Supabase fields, file storage, and editor workflow. Confirm the real visit list and bonus tasks and validate or replace the provisional running tracks before using them for navigation.
 
