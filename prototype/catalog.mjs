@@ -37,13 +37,14 @@ export function validateItem(input) {
   };
   if (!['draft', 'published', 'archived'].includes(item.status)) throw Error('Choose a publication status.');
   if (!input.id || input.photo !== undefined) {
-    const { image_url, source_url = '', credit = '' } = input.photo || {};
-    if (typeof image_url !== 'string' || image_url.length > 2000 || !webUrl(image_url)) {
+    const { image_url = '', source_url = '', credit = '' } = input.photo || {};
+    if (typeof image_url !== 'string' || image_url.length > 2000 || (image_url && !webUrl(image_url))) {
       throw Error('Enter a valid photo URL for this item.');
     }
     if (typeof source_url !== 'string' || source_url.length > 2000 || (source_url && !webUrl(source_url))) {
       throw Error('Enter a valid photo source URL.');
     }
+    if (!image_url && (item.type === 'route' || !source_url)) throw Error('Enter a photo URL or a destination photo source page.');
     if (typeof credit !== 'string' || credit.length > 240) throw Error('Keep the photo credit within 240 characters.');
     item.photo = { image_url: webUrl(image_url), source_url: webUrl(source_url), credit: credit.trim() };
   }

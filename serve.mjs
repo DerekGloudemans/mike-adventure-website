@@ -103,7 +103,8 @@ const server = createServer(async (req, res) => {
   try {
     if (req.headers.host !== `127.0.0.1:${port}`) return json(res, 400, { error: 'Use the local prototype URL.' });
     const path = new URL(req.url, origin).pathname;
-    const file = staticFiles.get(path) || (/^\/route-photos\/[a-z0-9-]+\.jpg$/.test(path) && [path.slice(1), 'image/jpeg']);
+    const photo = /^\/route-photos\/[a-z0-9-]+\.(jpg|png)$/.exec(path);
+    const file = staticFiles.get(path) || (photo && [path.slice(1), photo[1] === 'png' ? 'image/png' : 'image/jpeg']);
     if (req.method === 'GET' && file) {
       const bytes = path === '/config.mjs' && localHostedConfig
         ? localHostedConfig : await read(`./prototype/${file[0]}`);

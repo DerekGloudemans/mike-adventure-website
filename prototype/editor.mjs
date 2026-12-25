@@ -58,6 +58,7 @@ export function catalogEditor({ save, remove, onSaved, onDeleted }) {
     route.hidden = route.disabled = isVisit;
     field('latitude').required = field('longitude').required = isVisit;
     field('gpx').required = !isVisit && !geometry;
+    field('photo_url').required = !isVisit;
   }
 
   function showTrack() {

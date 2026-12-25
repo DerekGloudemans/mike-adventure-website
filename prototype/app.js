@@ -459,17 +459,18 @@ function renderDetail() {
     edit.addEventListener('click', () => editor.open(item));
     panel.append(edit);
   }
-  if (webUrl(item.photo?.image_url)) {
+  const photoUrl = webUrl(item.photo?.image_url);
+  const photoSource = webUrl(item.photo?.source_url);
+  if (photoUrl) {
     const photo = el('img');
-    photo.alt = item.photo.credit?.startsWith('Illustrative photo')
-      ? `Illustrative photo for ${item.name}` : `Photo of the ${item.name} area`;
+    photo.alt = `Photo of ${item.name}`;
     photo.loading = 'lazy';
     photo.addEventListener('error', () => { photo.hidden = true; });
-    photo.src = item.photo.image_url;
+    photo.src = photoUrl;
     panel.append(photo);
-    if (webUrl(item.photo.source_url)) panel.append(link(item.photo.credit || 'Photo source', item.photo.source_url));
-    else if (item.photo.credit) panel.append(el('small', item.photo.credit, 'muted'));
   }
+  if (photoSource) panel.append(link(item.photo.credit || (photoUrl ? 'Photo source' : 'View location photo'), photoSource));
+  else if (photoUrl && item.photo.credit) panel.append(el('small', item.photo.credit, 'muted'));
   if (!visit) {
     panel.append(el('p', [item.suggested_distance, item.terrain, item.difficulty].filter(Boolean).join(' · ')),
       el('p', `Start: ${item.start_description}`),
