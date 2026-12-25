@@ -19,5 +19,6 @@
 
 ## 4. Add notifications and refine the site
 
-- [ ] **Connect Slack.** Choose a workspace and channel. Send a server-side notification when a main or bonus task goes from unchecked to checked, with the item name, task type, and any optional editor note. Verify delivery and confirm that an unchanged save does not send another message.
+- [x] **Connect Slack in the development channel.** Verified that a destination visit and its bonus challenge each triggered a message with the saved editor note. An unchanged save produced no additional message. Verified the run format in Supabase.
+- [ ] **Switch Slack to the launch channel.** Ask for approval at the end of development before replacing the development webhook in Supabase Vault.
 - [ ] **Update the site style.** Choose a visual direction for the landing page and dashboard. Apply it to the map, list, and item details, then check that navigation, markers, and progress states are easy to use on desktop and mobile.
