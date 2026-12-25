@@ -28,7 +28,7 @@ See the [catalog and progress data model](DATA-MODEL.md) for the Supabase fields
 
 ### Connect a Supabase project
 
-1. Apply the migrations in order, ending with the [site-password migration](supabase/migrations/202612240003_site_password.sql). The site uses the database endpoint for authentication. The older migrations are retained for database history.
+1. Apply the [migrations](supabase/migrations) in order. The site uses the database endpoint for authentication.
 2. Set the shared password through the SQL Editor as a project administrator. This replaces the password hash and signs out existing site sessions. Keep this operation out of the frontend and saved SQL snippets.
 
    ```sql
@@ -51,7 +51,13 @@ See the [catalog and progress data model](DATA-MODEL.md) for the Supabase fields
 4. For the Windows prototype, set `url` and `publishableKey` in the ignored `.local/hosted-config.json` file and restart the server. For GitHub Pages, the build reads the public project settings in `prototype/config.mjs` and enables Supabase in the published copy. Keep the password and all privileged keys out of the frontend.
 5. Check both slider directions when you sign in. Run the [SQL smoke test](supabase/verify-permissions.sql) to verify that requests require a valid session. It rolls back its test data.
 
-Create a completion event for each main or bonus status that changes from unchecked to checked, in the same transaction as the progress update. Route new events to a server-side Slack integration with a webhook URL stored as a secret. Include the item, which task was checked, and the optional note. Track delivery and retry transient failures. Workspace and channel selection are pending. [Supabase database webhooks](https://supabase.com/docs/guides/database/webhooks) · [Slack incoming webhooks](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)
+### Send completion messages to Slack
+
+1. Enable **Incoming Webhooks** in your Slack app. Choose **Add New Webhook to Workspace**, select the destination channel, and approve access. [Slack incoming webhook setup](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)
+2. In the Supabase Vault dashboard, create a secret named `adventure_slack_webhook_url` and paste the webhook URL as its value. Treat the URL like a password. To change channels, create a webhook for the new channel and replace the secret value. [Supabase Vault](https://supabase.com/docs/guides/database/vault)
+3. In the hosted map, check a previously unchecked task and choose **Save progress**. Slack receives one message per newly checked box, with the item name and any notes saved with it. Bonus messages include the challenge text when one is set. Editing notes alone or clearing a box creates no message.
+
+Supabase queues delivery after a successful save. Progress still saves when Slack is unconfigured or unavailable. `adventure_private.completion_events.slack_request_id` identifies the request in `net._http_response` during its retention window. Failed Slack requests currently require manual follow-up. [Supabase pg_net](https://supabase.com/docs/guides/database/extensions/pg_net)
 
 ## Create and sync the GitHub repository from Windows
 
