@@ -31,7 +31,7 @@
   <main id="dashboard" class="dashboard" hidden>
     <header class="masthead">
       <h1>Mike's Bay Area Adventure Map</h1>
-      <div class="session"><span id="role"></span> <button id="add-item" type="button" hidden>Add item</button>
+      <div class="session"><span id="role"></span> <button id="add-item" type="button">Add item</button>
         <button id="change-mode" type="button">Change mode</button>
         <button id="logout" type="button">Sign out</button>
       </div>
@@ -55,6 +55,7 @@
             <option value="nearby">From Gemello Park · nearest first</option>
           </select>
         </label>
+        <p id="catalog-status" class="feedback" role="status"></p>
         <ul id="items"></ul>
       </aside>
       <section class="map-panel" aria-label="Map">

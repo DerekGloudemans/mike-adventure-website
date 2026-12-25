@@ -20,7 +20,7 @@ A checkmark marks completion and a star marks bonus completion on both the list 
 
 Choose **Mountain View Classics** for the local loops. Runs can be sorted by their listed distance, difficulty, or straight-line distance from Gemello Park to the route start. A listed distance range sorts by its midpoint. When no distance is listed, sorting uses the mapped track length. The Classics are provisional alignments traced from [OpenStreetMap paths](https://www.openstreetmap.org/copyright).
 
-Use **Add item** to add a visit by coordinates or a run from a GPX track or route file and a photo URL. You can also enter the photo credit and source page. The editor accepts GPX files up to 8 MB and 50,000 points, retains segment boundaries, and saves the longitude and latitude track as GeoJSON. A GPX replacement starts as provisional. Choose the outbound option if the file only covers the outward leg. **Edit item** changes the existing record and keeps its progress. Choose **Archived** to hide an item from viewers while retaining it, or confirm **Delete item** to remove the item and its saved progress.
+In either mode, use **Add item** to add a destination by coordinates or a run from a GPX track or route file. Enter a photo URL or, for a destination, a photo source page. The editor accepts GPX files up to 8 MB and 50,000 points, retains segment boundaries, and saves the longitude and latitude track as GeoJSON. A GPX replacement starts as provisional. Choose the outbound option if the file only covers the outward leg. In **Mike** mode, **Edit item** changes the existing record and keeps its progress. Choose **Archived** to hide an item from viewers while retaining it, or confirm **Delete item** to remove the item and its saved progress.
 
 ## Hosted scope
 

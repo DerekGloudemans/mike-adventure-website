@@ -130,7 +130,7 @@ const modeOptions = $('#mode-options').children;
 
 function updateMode() {
   $('#role').textContent = editing ? 'Mike' : 'Not Mike';
-  $('#add-item').hidden = !editing;
+  $('#catalog-status').textContent = '';
 }
 
 function updateModeStatement() {
@@ -217,7 +217,9 @@ const editor = catalogEditor({
     focused = false;
     resetZoom();
     render();
-    $('#edit-item').focus();
+    $('#catalog-status').textContent = !editing && item.status !== 'published'
+      ? `Item saved as ${item.status}. Switch to Mike to see it.` : '';
+    ($('#edit-item') || $('#add-item')).focus();
   },
   onDeleted(id) {
     items = items.filter((item) => item.id !== id);
@@ -228,7 +230,10 @@ const editor = catalogEditor({
     $('#add-item').focus();
   },
 });
-$('#add-item').addEventListener('click', () => editor.open());
+$('#add-item').addEventListener('click', () => {
+  $('#catalog-status').textContent = '';
+  editor.open();
+});
 
 function select(item, zoom = false) {
   if (item === selected && focused === zoom && (!zoom || (!zoomOffset && !zoomCenter))) return;

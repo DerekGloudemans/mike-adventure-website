@@ -108,11 +108,12 @@ export function catalogEditor({ save, remove, onSaved, onDeleted }) {
     const input = Object.fromEntries(textFields.map((key) => [key, field(key).value]));
     input.id = current?.id;
     input.type = field('type').value;
+    const photo = { image_url: field('photo_url').value, credit: field('photo_credit').value,
+      source_url: field('photo_source').value };
+    if (!current || current.photo || input.type === 'route' || Object.values(photo).some(Boolean)) input.photo = photo;
     if (input.type === 'visit') input.point = [field('longitude').valueAsNumber, field('latitude').valueAsNumber];
     else Object.assign(input, {
       geometry, gpx_filename: filename, outbound: field('outbound').checked,
-      photo: { image_url: field('photo_url').value, credit: field('photo_credit').value,
-        source_url: field('photo_source').value },
     });
     busy(true);
     feedback.textContent = 'Saving…';
